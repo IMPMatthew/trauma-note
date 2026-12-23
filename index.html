@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>外傷病歷助手</title>
+<style>
+:root{--ink:#192f43;--soft:#5c7084;--dim:#708294;--line:#dce5ec;--teal:#027d76;--wash:#ebf9f6;--bg:#f2f6f9;--pad:clamp(16px,1.5vw,25px);--gap:clamp(14px,1.35vw,22px);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;font-size:.93rem}
+button,select,label:has(input[type=checkbox]){cursor:pointer}
+button,input,select,textarea{background:white;border:1px solid #d3dee6;border-radius:8px;min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.3;padding:8px 12px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
+button:hover:not(:disabled){border-color:#80b9b7;color:var(--teal);background:#f3fbfa}
+button:disabled{cursor:default;opacity:.5}
+button[aria-pressed=true],button[aria-pressed=true]:hover{color:var(--teal);background:var(--wash);border-color:#15968a;font-weight:650;box-shadow:inset 0 0 0 .4px #15968a}
+:focus-visible{outline:3px solid #53bad2;outline-offset:2px}
+input,select,textarea{padding:8px 10px;width:100%}
+input::placeholder,textarea::placeholder{color:#788a9a;opacity:1}
+input:invalid{border-color:#d84243;background:#fff4f3}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+[hidden]{display:none!important}
+svg{display:block}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.top,.head,.actions,.brand,.sub,.line,.group-title,.item,.heading,.tool,.caption,.lower,.mapCaptions,.title-row{display:flex;align-items:center}
+.top,.head,.group-title,.heading,.title-row{justify-content:space-between}
+header{background:white;border-bottom:1px solid var(--line)}
+.top,main,footer{max-width:1600px;margin:auto;padding-inline:clamp(16px,2.4vw,42px)}
+.top{min-height:74px;gap:14px}
+.brand{gap:12px}
+.logo{width:40px;height:40px}
+h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
+.actions{gap:12px}
+.sub{font-size:.875rem;color:#44706a;gap:6px;margin-right:9px}
+.sub .ic{width:18px;color:var(--teal)}
+.primary,.primary:hover:not(:disabled){color:white;background:var(--teal);border-color:var(--teal)}
+.primary:hover:not(:disabled){background:#00665f}
+.actions button{padding:10px 16px;font-weight:600}
+.actions .ic{width:18px;height:18px}
+main{display:grid;grid-template-columns:minmax(314px,1fr) minmax(405px,1.55fr) minmax(285px,.95fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
+.stack{display:grid;gap:var(--gap);min-width:0}
+.card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #213e5110;min-width:0;overflow:hidden}
+.head{min-height:58px;padding:13px var(--pad);gap:8px;border-bottom:1px solid #e5ebf0}
+h2{font-size:1.1rem;font-weight:700;letter-spacing:.025em;display:flex;align-items:center;gap:9px}
+h2 .ic{color:var(--teal);width:22px;height:22px;stroke-width:1.9}
+.content{padding:18px var(--pad)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.grid button{padding:7px 2px;min-height:36px;font-size:.909rem}
+#mechanisms button{flex-direction:column;gap:5px;height:70px;font-weight:600}
+#mechanisms svg{width:29px;height:29px;stroke-width:1.65}
+.fields{margin-top:17px}
+.timing{margin-top:14px}
+.timing .slabel{font-weight:500}
+.timing .slabel:has(:checked){color:var(--teal)}
+.timing input[type=text]{font-size:.875rem}
+#timeError{font-size:.85rem;color:#ab3440;margin-top:5px}
+.field>.grid+.grid{margin-top:7px}
+.field+.field{margin-top:14px}
+h3,.field>label,.field>.title-row,.field>span{font-weight:600;font-size:.94rem;display:block;margin-bottom:7px}
+.field>.title-row{display:flex}
+.grid .wide{grid-column:span 2}
+.two{grid-template-columns:repeat(2,1fr)}
+.three{grid-template-columns:repeat(3,1fr)}
+.line{gap:10px}
+.line .grid{flex:1}
+.line>input{flex:1}
+.slabel{display:flex;align-items:center;gap:8px;font-size:.94rem;font-weight:650;min-height:24px}
+.region-state{font-size:.83rem;color:var(--soft)}
+.symp.injured .slabel,.symp.injured .region-state{color:var(--teal)}
+.symp.conflict .region-state{color:#995311}
+.symp+.symp,.vaccine{margin-top:12px;border-top:1px solid #e8edf2;padding-top:12px}
+.vaccine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vaccine .line{gap:16px}
+.vaccine label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.94rem}
+.vaccine input{margin:0;accent-color:var(--teal);width:17px;height:17px}
+.symp:not(.injured) .checks label{cursor:default;color:#788694}
+.symp .checks{margin-top:7px}
+.checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 5px}
+.checks label{font: .925rem/1.45 "Segoe UI",Arial,sans-serif;display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:23px}
+.checks label:hover{color:var(--teal)}
+.checks label:has(:checked){color:#00685e;font-weight:600}
+input[type=checkbox]{flex:none;width:17px;height:17px;padding:0;margin:0;accent-color:var(--teal)}
+.micro{color:var(--soft);font-size:.83rem}
+.clean{border:none;color:var(--soft);background:transparent;padding:5px 7px;font-size:.875rem;gap:5px}
+.clean .ic{height:17px;width:17px}
+.head>.clean:last-child{margin-right:-6px}
+.tool{gap:4px}
+.tool button{padding:6px}
+.tool button+button{margin-left:2px}
+#types{padding:17px var(--pad) 12px;gap:8px}
+#types button{min-height:43px;gap:6px;font-weight:600}
+#types button:hover,#types button[aria-pressed=true]{border-color:var(--c);color:var(--text);background:var(--pale);box-shadow:inset 0 0 0 .5px var(--c)}
+[data-kind="0"]{--c:#eb8c24;--text:#a25508;--pale:#fff6e9}
+[data-kind="1"]{--c:#8860cc;--text:#7448b5;--pale:#f6f1ff}
+[data-kind="2"]{--c:#e15361;--text:#b93542;--pale:#fff0f1}
+[data-kind="3"]{--c:#3684da;--text:#296ab6;--pale:#eff7ff}
+.dot{display:inline-block;flex:none;background:var(--c);border-radius:50%;width:11px;height:11px}
+.hint{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--soft);font-size:.875rem;min-height:25px;margin:0 5px 11px}
+.hint .ic{width:16px;height:16px}
+#board{margin:0 var(--pad) 16px;border:1px solid #e0e9ef;border-radius:12px;background-color:#f8fbfd;background-image:radial-gradient(#dce5ed .75px,transparent .85px);background-size:16px 16px;position:relative}
+#detailToggle{display:flex;margin:0 auto 12px;color:var(--teal);font-size:.91rem;font-weight:600;padding:8px 15px}
+#detailToggle .ic{width:17px;height:17px}
+#detailMaps .faces:first-child{border-top:none}
+#detailMaps .skin:hover{fill:#a4e0da;stroke:var(--teal)}
+#detailMaps .map{max-width:229px}
+#detailMaps .enlarged .map{max-width:min(400px,53vh)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:16px 6px 10px}
+figure{min-width:0;position:relative}
+figcaption{text-align:center;font-size:.92rem;font-weight:600;letter-spacing:.06em;color:#405970;line-height:24px}
+.map{width:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:visible}
+.bodies .map{height:clamp(380px,31.8vw,505px);margin:0 auto 7px}
+.faces{margin:0 3%;padding:11px 0 15px;border-top:1px dashed #cbd9e2;row-gap:12px}
+.faces .map{height:auto;max-width:240px;margin:auto}
+.faces .map .detail path,.faces .map .skin{vector-effect:non-scaling-stroke}
+.faces .map .detail path{stroke-width:1.4}
+.faces .map .skin{stroke-width:1.6}
+.faces .enlarged{grid-column:1/-1}
+.faces .enlarged .map{max-width:min(420px,60vh)}
+.faceZoom{justify-self:center;background:transparent;border-color:transparent;font-size:.92rem;color:#405970;gap:8px;padding:7px 10px}
+.faceZoom .ic{color:var(--teal);width:18px;height:18px}
+.side{position:absolute;top:11%;font:600 .815rem/25px Arial,sans-serif;color:#5c768e;border:1px solid #d6e1e9;background:#f0f5f9;border-radius:50%;height:26px;width:26px;text-align:center}
+.side:first-of-type{left:7%}.side:last-of-type{right:7%}
+.skin{stroke:#7b93aa;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;cursor:crosshair}
+.detail{fill:none;stroke:#90a6ba;stroke-width:1.12;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.shade,.marks{pointer-events:none}
+.lower{justify-content:space-between;gap:6px;padding:0 var(--pad) 16px;color:var(--soft);font-size:.84rem}
+.lower .clean{color:var(--teal);font-weight:600;margin-right:-6px}
+.count{border-radius:7px;background:#e8f6f4;padding:3px 10px;color:#007269;font-weight:600;font-size:.875rem}
+#injuries{padding:0 var(--pad)}
+.category{padding:17px 0}
+.category+.category{border-top:1px solid #e8edf2}
+.group-title{font-size:.97rem;font-weight:600}
+.group-title span{display:flex;align-items:center;gap:9px}
+.n{font:500 .85rem/23px "Segoe UI",Arial,sans-serif;background:#f0f4f7;color:#5d7083;border-radius:6px;min-width:24px;text-align:center}
+.n.active{color:var(--text);background:var(--pale)}
+.empty{font-size:.885rem;color:var(--dim);margin:7px 0 0 20px}
+.item{gap:6px;margin-top:9px;flex-wrap:wrap;background:#f7f9fc;border-radius:8px;padding:7px 5px 7px 8px}
+.idnum{color:#fff;background:var(--c);border-radius:50%;font:700 .78rem/21px Arial;text-align:center;width:21px;height:21px;flex:none}
+.location{flex:1;font-size:.875rem;padding:4px 2px;justify-content:flex-start;text-align:left;color:var(--ink);min-width:78px}
+.location .ic{width:14px;height:14px;opacity:.65}
+.length{font-size:.85rem;display:flex;gap:4px;align-items:center}
+.length input{width:54px;padding:5px 3px;text-align:center}
+.remove{padding:3px}
+.remove:hover:not(:disabled){background:#ffecef;color:#b93542}
+#outputs{padding:0 var(--pad) 5px}
+.out{padding:12px 0 15px}
+.out+.out{border-top:1px solid #e8edf2}
+.out .heading{font-weight:600;font-size:.95rem;margin-bottom:5px}
+.out .clean{margin-right:-5px}
+.preview{font-size:.9rem;color:#40576e;white-space:pre-wrap;overflow-wrap:anywhere}
+.preview:empty:before{content:attr(data-empty);color:var(--dim);font-size:.88rem}
+.translation{display:block;margin-top:8px;font-size:.875rem;color:var(--soft)}
+.translation input{margin-top:5px}
+#historyNotice{margin:12px var(--pad) 0;padding:9px 11px;background:#fff6e9;border-radius:8px;color:#85470a;font-size:.875rem}
+#code{font-size:.9rem;padding:7px 9px}
+#diagnoses{display:grid;gap:8px}
+#diagnoses label{display:flex;align-items:baseline;gap:7px;overflow-wrap:anywhere;line-height:1.45;font-size:.88rem;color:#38546a}
+#diagnoses label input{align-self:flex-start;margin-top:2px}
+#diagnoses b{font:600 .87rem/1.4 ui-monospace,Consolas,monospace;color:var(--teal);margin-right:7px}
+#diagnoses label:has(:not(:checked)[type=checkbox]) span{opacity:.6;text-decoration:line-through}
+#dxNotes{font-size:.83rem;line-height:1.5;color:#885315;background:#fff7e9;padding:8px 10px;border-radius:7px;margin-top:10px;white-space:pre-line}
+#dxCaption{margin:6px 0 9px;font-size:.83rem;color:var(--soft)}
+#manualCode{margin:10px 0 4px;font-size:.86rem;color:var(--soft)}
+#manualCode summary{cursor:pointer}
+#manualCode textarea{margin-top:6px}
+footer{text-align:center;color:var(--soft);font-size:.84rem;padding-block:18px 22px}
+dialog{border:1px solid var(--line);width:min(430px,94vw);color:var(--ink);border-radius:16px;padding:22px;box-shadow:0 18px 60px #102e4433}
+dialog::backdrop{background:#182f4566}
+dialog p{margin:12px auto;color:var(--soft)}
+dialog .actions{justify-content:flex-end;margin-top:20px}
+dialog .field{margin-top:13px}
+dialog select{appearance:none;background:white url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%235c7084' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center no-repeat}
+.danger{background:#bd3745;border-color:#bd3745;color:white}
+#toast,#tip{position:fixed;z-index:5;color:white;padding:9px 16px;border-radius:9px;box-shadow:0 3px 18px #19364926;font-size:.92rem;pointer-events:none;background:#1c354a}
+#toast{bottom:28px;left:50%;transform:translateX(-50%);max-width:92vw;text-align:center}
+#tip{font-size:.85rem;padding:5px 9px}
+@media(min-width:1100px) and (max-width:1200px){.checks label{font-size:.875rem;gap:6px}#types button{font-size:.875rem;gap:4px}}
+@media(max-width:1099px){
+main{grid-template-columns:minmax(312px,.84fr) minmax(400px,1.16fr)}
+#right{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:start}
+#types{gap:5px}#types button{font-size:.875rem;gap:4px}
+.bodies .map{height:clamp(357px,44vw,443px)}
+}
+@media(max-width:780px){
+.top,main,footer{padding-inline:12px}
+main{grid-template-columns:1fr;max-width:620px}
+#left,#right{display:contents}
+#mechanism{order:1}#chart{order:2}#ledger{order:3}#symptoms{order:4}#output{order:5}
+.top{min-height:66px;gap:5px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
+.sub{display:none}.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}.actions .extra{display:none}
+.bodies .map{height:min(85vw,466px)}
+#types{grid-template-columns:1fr 1fr;gap:7px}#types button{min-height:38px;font-size:.93rem}
+.side:first-of-type{left:2%}.side:last-of-type{right:2%}
+.side{font-size:.75rem;height:21px;width:21px;line-height:20px}
+.checks label{font-size:.9rem}
+}
+@media(max-width:385px){
+:root{--pad:12px}.checks label{font-size:.82rem;gap:4px}.grid button{font-size:.86rem}
+.actions button{padding:8px 6px}.brand h1{font-size:1rem}.logo{width:28px;height:28px}.lower{font-size:.75rem}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="top">
+<div class="brand">
+<svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><path fill="#00867e" d="M18 2h8q4 0 4 4v8h8q4 0 4 4v8q0 4-4 4h-8v8q0 4-4 4h-8q-4 0-4-4v-8H6q-4 0-4-4v-8q0-4 4-4h8V6q0-4 4-4Z"/><path stroke="white" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" d="M6 22h9l3-6 5 13 3.6-9.5 2 2.5H38"/></svg>
+<h1>外傷病歷助手</h1>
+</div>
+<div class="actions">
+<span class="sub"><i data-icon="shield"></i>本機離線模式</span>
+<button id="reset" title="清空紀錄" aria-label="清空紀錄"><i data-icon="reset"></i><span class="extra">清空紀錄</span></button>
+<button id="copyAll" class="primary"><i data-icon="copy"></i>複製病歷</button>
+</div>
+</div>
+</header>
+<main>
+<div class="stack" id="left">
+<section class="card" id="mechanism">
+<div class="head"><h2><i data-icon="pulse"></i>受傷機轉</h2></div>
+<div class="content">
+<div id="mechanisms" class="grid" aria-label="受傷機轉"></div>
+<div class="field timing">
+<div class="line"><label class="slabel" for="injuryTime">受傷時間</label>
+<label class="slabel"><input type="checkbox" id="justNow" autocomplete="off">剛剛</label>
+<input type="text" id="injuryTime" autocomplete="off" maxlength="50" aria-describedby="timeError" placeholder="14:30 或 30 分鐘前"></div>
+<p id="timeError" hidden>請輸入時間（如 14:30）、多久前（如 30 分鐘前）或英文時間。</p>
+</div>
+<div class="fields" id="fields"></div>
+</div>
+</section>
+<section class="card" id="symptoms">
+<div class="head"><h2><i data-icon="steth"></i>症狀紀錄</h2><span class="micro">先勾選受傷部位</span></div>
+<div id="checks" class="content">
+<div id="regions"></div>
+<div class="vaccine" role="radiogroup" aria-labelledby="tetanus-label">
+  <span class="slabel" id="tetanus-label">五年內接種破傷風疫苗</span>
+  <div class="line">
+    <label><input type="radio" name="tetanus" value="yes" id="tetanus-yes" autocomplete="off">有</label>
+    <label><input type="radio" name="tetanus" value="no" id="tetanus-no" autocomplete="off">無</label>
+  </div>
+</div>
+</div>
+</section>
+</div>
+<section class="card" id="chart">
+<div class="head"><h2><i data-icon="target"></i>傷勢標記</h2>
+<button id="undo" class="clean" disabled><i data-icon="undo"></i>復原上一步</button></div>
+<div id="types" class="grid" aria-label="傷勢種類"></div>
+<div class="hint"><i data-icon="pointer"></i>選擇傷勢後，點選圖上的受傷部位</div>
+<button id="detailToggle" aria-expanded="false" aria-controls="detailMaps"><i data-icon="zoomIn"></i>手指與腳趾放大圖</button>
+<div id="board">
+<div id="standardMaps">
+<div class="pair bodies">
+<figure><div id="front"></div><span class="side">R</span><span class="side">L</span><figcaption>正面</figcaption></figure>
+<figure><div id="back"></div><span class="side">L</span><span class="side">R</span><figcaption>背面</figcaption></figure>
+</div>
+<div class="pair faces">
+<button class="faceZoom" aria-controls="leftFace" aria-pressed="false">左側臉</button>
+<button class="faceZoom" aria-controls="rightFace" aria-pressed="false">右側臉</button>
+<div id="leftFace"></div>
+<div id="rightFace"></div>
+</div>
+</div>
+<div id="detailMaps" hidden>
+<div class="pair faces">
+<button class="faceZoom" aria-controls="rightHand">右手</button>
+<button class="faceZoom" aria-controls="leftHand">左手</button>
+<div id="rightHand"></div><div id="leftHand"></div>
+</div>
+<div class="pair faces">
+<button class="faceZoom" aria-controls="rightFoot">右腳</button>
+<button class="faceZoom" aria-controls="leftFoot">左腳</button>
+<div id="rightFoot"></div><div id="leftFoot"></div>
+</div>
+</div>
+</div>
+<div class="lower"><span>左右側以病人為準</span><button id="manual" class="clean"><i data-icon="plus"></i>手動新增部位</button></div>
+</section>
+<div class="stack" id="right">
+<section class="card" id="ledger">
+<div class="head"><h2><i data-icon="list"></i>傷勢清單</h2><span class="count" id="total" aria-live="polite">0 處</span></div>
+<div id="injuries"></div>
+</section>
+<section class="card" id="output">
+<div class="head"><h2><i data-icon="file"></i>病歷輸出</h2><span class="micro">草稿</span></div>
+<p id="historyNotice" role="status" hidden></p>
+<div id="outputs"></div>
+</section>
+</div>
+</main>
+<footer>資料僅保留在本頁，重新整理或關閉即清除。複製後請核對內容。</footer>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+<h2 id="confirmTitle">清空這份紀錄？</h2><p>將清除所有已輸入的機轉、傷勢、症狀、疫苗紀錄和代碼。此操作無法復原。</p>
+<div class="actions"><button data-close>取消</button><button id="clear" class="danger">確認清空</button></div>
+</dialog>
+<dialog id="edit" aria-labelledby="editTitle">
+<h2 id="editTitle"></h2>
+<form id="editForm" autocomplete="off">
+<div class="field"><label for="selectType">傷勢種類</label><select id="selectType"></select></div>
+<div class="field"><label for="site">受傷部位（以病人左右側為準）</label><input id="site" required maxlength="80" placeholder="輸入或選擇部位" list="siteList"><datalist id="siteList"></datalist></div>
+<label class="translation" id="siteTranslation" hidden>自訂部位的英文名稱<input id="siteEnglish" maxlength="100" placeholder="例如 left index finger" disabled></label>
+<div class="field" id="measure"><label for="cm">傷口長度（公分）</label><input type="number" min="0.000001" step="any" inputmode="decimal" id="cm" placeholder="可稍後填寫"></div>
+<div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">儲存</button></div>
+</form></dialog>
+<dialog id="fallback" aria-labelledby="fallbackTitle"><h2 id="fallbackTitle">手動複製</h2><p>瀏覽器限制剪貼簿存取，請按 Ctrl+C 或 ⌘C 複製選取內容。</p><textarea id="copyText" rows="8" readonly></textarea><div class="actions"><button data-close>關閉</button></div></dialog>
+<div id="toast" role="status" hidden></div><div id="tip" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const icons = {
+shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8.5 12l2.5 2.5 5-5',
+copy:'M9 8h10q2 0 2 2v9q0 2-2 2H9q-2 0-2-2v-9q0-2 2-2Z M16 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2',
+reset:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+pulse:'M2 12h5l3-9 4 18 3-9h5',
+steth:'M5 3H3v5a5 5 0 0 0 10 0V3h-2 M8 13v2.5a5.5 5.5 0 0 0 11 0V13 M19 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+target:'M12 4a8 8 0 1 0 .01 0 M12 2v4M12 18v4M2 12h4m12 0h4M12 9a3 3 0 1 0 .01 0',
+undo:'M8 4 3 9l5 5M3 9h11q7 0 7 6t-7 5h-3',
+pointer:'M4 3l6 18 3-8 8-3Z M4 3l9 10',
+plus:'M5 12h14M12 5v14',
+zoomIn:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6 M7 10h6M10 7v6',
+zoomOut:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6 M7 10h6',
+list:'M9 5h10q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2h2 M9 3h6v4H9Z M7 12l1 1 2-2m3 1h4M7 17l1 1 2-2m3 1h4',
+file:'M14 2H6Q4 2 4 4v16q0 2 2 2h12q2 0 2-2V8Z M14 2v6h6M8 12h8M8 16h6',
+car:'M4 10 6 5q.3-1 2-1h8q1.7 0 2 1l2 5 M4 10h16l2 3v5H2v-5Z M4 18v2h2v-2m12 0v2h2v-2 M5 14h2m10 0h2M2 9l2 1m18-1-2 1',
+drop:'M11 3a1.9 1.9 0 1 0 .01 0 M4 6l4 3 5-1 4-4 M11 9l2 5 6 1 2 4 M13 14l-5 1-4 4 M3 22h18',
+fall:'M17 3a2 2 0 1 0 .01 0 M20 12l-5-4-5 1-3-4 M15 8l-4 7-5-4-4 2 M11 15l5 2 5-2 M3 21h18',
+hit:'M5 11V6a2 2 0 0 1 4 0v4-6a2 2 0 0 1 4 0v6-5a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7l-3 5v2H8v-2l-5-5q-2-4 2-4h6q2 0 2 2t-2 2H8l3 3',
+x:'M6 6l12 12M18 6 6 18',
+edit:'M4 16 16 4q1-1 2 0l2 2q1 1 0 2L8 20l-5 1Z M14 6l4 4'
+};
+const icon = name => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
+
+// Anatomical maps use the same viewBox for rendering and hit testing.
+const standardViews=['front','back','leftFace','rightFace'];
+const detailViews=['rightHand','leftHand','rightFoot','leftFoot'];
+const views=[...standardViews,...detailViews];
+const flip='translate(210 0) scale(-1 1)';
+const pair=content=>content+'<g transform="'+flip+'">'+content+'</g>';
+const bodyOutline = 'M105 6 C90 6 84 15 85 32 Q80 28 83 40 Q84 45 87 44 L91 52 L91 62 Q88 67 74 71 L61 75 Q48 78 46 95 L44 111 Q38 122 37 139 L34 150 Q27 160 25 174 L19 201 L14 210 Q10 214 9 220 L6 230 Q6 234 9 232 L15 223 L13 234 L11 246 Q11 251 14 248 L18 234 L16 251 Q17 255 20 252 L23 235 L22 250 Q23 254 26 250 L28 235 L28 246 Q30 249 32 245 L35 227 Q35 220 33 211 L34 204 Q47 180 50 169 L54 155 Q62 141 66 117 L70 129 Q76 151 72 164 L67 184 Q60 207 62 234 Q63 252 70 282 L71 300 Q66 324 68 343 Q70 358 76 384 L79 408 L78 415 Q75 425 68 433 L62 439 Q59 444 63 445 Q63 448 68 448 Q71 451 76 450 Q80 453 85 451 Q90 455 94 451 L95 444 L94 431 L96 416 L94 408 Q94 392 96 374 Q101 342 97 321 L95 306 Q99 297 99 287 L101 263 L104 232 L105 225';
+const otherHalf='L106 232 L109 263 L111 287 Q111 297 115 306 L113 321 Q109 342 114 374 Q116 392 116 408 L114 416 L116 431 L115 444 L116 451 Q120 455 125 451 Q130 453 134 450 Q139 451 142 448 Q147 448 147 445 Q151 444 148 439 L142 433 Q135 425 132 415 L131 408 L134 384 Q140 358 142 343 Q144 324 139 300 L140 282 Q147 252 148 234 Q150 207 143 184 L138 164 Q134 151 140 129 L144 117 Q148 141 156 155 L160 169 Q163 180 176 204 L177 211 Q175 220 175 227 L178 245 Q180 249 182 246 L182 235 L184 250 Q187 254 188 250 L187 235 L190 252 Q193 255 194 251 L192 234 L196 248 Q199 251 199 246 L197 234 L195 223 L201 232 Q204 234 204 230 L201 220 Q200 214 196 210 L191 201 L185 174 Q183 160 176 150 L173 139 Q172 122 166 111 L164 95 Q162 78 149 75 L136 71 Q122 67 119 62 L119 52 L123 44 Q126 45 127 40 Q130 28 125 32 C126 15 120 6 105 6Z';
+const frontDetail='M87 44Q90 54 101 58L105 58 M90 30Q94 28 100 31 M92 34Q96 35 99 34 M99 49Q102 48 105 49 M91 60Q96 74 101 78 M103 84Q92 79 76 80 M61 83Q69 90 67 105L66 117 M66 111Q70 125 87 122L101 120 M105 90V114 M76 137Q80 146 78 161 M70 180Q85 189 93 201 M69 213Q73 224 84 230 M91 233Q100 255 95 274 M76 281Q76 298 85 298Q92 296 93 286 M79 313Q75 329 81 351 M90 323Q87 353 89 391 M79 413L81 420 M89 429Q83 439 85 451 M76 450L77 441 M68 448L71 441';
+const commonDetail='M45 108Q51 105 54 98 M47 144Q49 151 54 155 M34 150L38 155 M47 160Q43 175 32 193 M19 201L25 205 M15 223L19 216 M27 213L28 222';
+const backDetail='M86 29Q89 49 95 54 Q105 50 105 50 M91 63Q85 78 67 83 M53 85Q65 85 72 95 L73 110 Q81 125 91 124 M66 117Q69 107 72 101 M81 91Q95 95 95 108 M75 140Q84 153 84 170 M83 178 Q97 180 105 188 M70 213Q86 230 105 215 M80 226Q90 246 88 271 M75 292Q82 290 95 296 M80 300L88 294 M78 310Q69 339 83 347 Q89 346 94 332 M81 351L86 389 M92 360L90 405 M78 419Q84 425 94 422 M69 433Q80 444 94 438';
+function bodyMap(view){
+  const back=view==='back', id='skin'+view;
+  const shape=bodyOutline+otherHalf;
+  return '<svg class="map" viewBox="0 0 210 460" role="img" aria-label="'+(back?'背面':'正面')+'人體圖"><defs><linearGradient id="'+id+'"><stop stop-color="#cedbe7"/><stop offset=".38" stop-color="#e6eef5"/><stop offset=".63" stop-color="#e3ecf5"/><stop offset="1" stop-color="#c6d6e4"/></linearGradient></defs>'+
+   '<ellipse class="shade" cx="105" cy="450" rx="58" ry="6" fill="#dce7ef" opacity=".7"/>'+
+   '<path class="skin" fill="url(#'+id+')" d="'+shape+'"/>'+
+   '<g class="shade" fill="#9eb4c8" opacity=".26">'+pair('<path d="M91 52Q94 60 105 62V57L98 55Z M62 84Q68 104 58 124Q57 143 48 153L47 165L32 204L34 204Q48 179 54 155 Q63 137 66 117L70 128Q72 118 69 103Z M70 179Q67 201 68 225L74 268Q61 234 63 204Z M105 225L100 265 Q100 286 95 306Q97 320 94 337L89 389Q89 328 90 308L94 283L96 240L93 218Z M69 337Q71 363 79 405 L82 400L78 358Z"/>')+'</g>'+
+   '<g class="detail">'+pair('<path d="'+commonDetail+' '+(back?backDetail:frontDetail)+'"/>')+
+   (back?'<path d="M105 62V178 M105 188V215"/>':'<path d="M105 36L103 43L106 44M105 154q-2 3 0 4q2-1 0-4"/>')+'</g><g class="marks"></g></svg>';
+}
+function faceMap(view){
+ const id='skin'+view, right=view==='rightFace';
+ return '<svg class="map" viewBox="14 0 132 150" role="img" aria-label="'+(right?'右':'左')+'側臉"><defs><linearGradient id="'+id+'" x2="1" y2=".45"><stop stop-color="#eaf1f7"/><stop offset="1" stop-color="#cedde9"/></linearGradient></defs><g '+(right?'transform="translate(160 0) scale(-1 1)"':'')+'>'+
+ '<path class="skin" fill="url(#'+id+')" d="M65 139Q70 130 65 118L48 119Q38 119 39 111L41 104Q36 101 39 97Q33 94 37 90L38 85L30 83Q25 81 29 76L40 61Q41 58 38 52Q37 39 45 26Q58 5 85 5C116 5 137 25 136 56Q136 76 119 95Q112 114 127 139Q101 149 65 139Z"/>'+
+ '<path class="shade" fill="#9bb1c6" opacity=".28" d="M65 118L91 104L99 91Q100 112 68 129Z M112 94Q120 89 129 76Q116 98 117 109L120 123Z"/>'+
+ '<g class="detail" style="stroke-width:1.5"><path d="M42 54Q51 48 63 54 M44 62L57 60L50 57 M47 62Q52 68 57 65 M38 85Q45 85 49 82 M39 97L52 96Q46 94 41 94 M40 102Q43 103 46 102 M65 118Q80 114 92 103L96 94 M88 65C97 51 111 59 105 73Q101 78 99 84Q93 91 89 82 M92 68Q98 59 101 67Q101 70 96 73L94 78 M106 87Q100 105 81 126 M116 109L112 123 M61 73L69 69"/></g></g><g class="marks"></g></svg>';
+}
+for(const [i,v] of standardViews.entries()) $(v).innerHTML=i<2?bodyMap(v):faceMap(v);
+// Both palms and soles face the viewer. Digit boundaries use the actual SVG outlines.
+const digitNames={Hand:['拇指','食指','中指','無名指','小指'],Foot:['大腳趾','第二趾','第三趾','第四趾','第五趾']};
+function digitMap(view){
+ const hand=view.endsWith('Hand'),side=view.startsWith('right')?'右':'左';
+ const names=digitNames[hand?'Hand':'Foot'];
+ const base=hand?'手':'足部';
+ const digits=hand?[
+   'M133 139C142 136 147 121 156 109C165 96 178 95 184 102C191 111 177 126 172 139L156 171Q149 184 140 191Q121 175 133 139Z',
+   'M106 103L115 34C117 14 139 16 138 36L134 77L133 107Q118 111 106 103Z',
+   'M76 99L75 24C75 3 100 2 100 23L102 100Q90 104 76 99Z',
+   'M48 107L37 42C33 22 56 17 60 36L73 101Q61 109 48 107Z',
+   'M24 125L8 80C2 62 20 54 28 70L45 110Q36 121 24 125Z'
+ ]:[
+   'M129 64Q125 53 126 36C127 7 145 3 158 10C173 19 168 46 160 60Q146 72 129 64Z',
+   'M97 61Q96 49 92 32C87 9 113 2 118 25Q122 43 119 59Q110 68 97 61Z',
+   'M69 68L59 43C52 24 75 16 82 35L93 62Q85 75 69 68Z',
+   'M49 83L36 61C26 44 47 35 55 50L67 71Q61 83 49 83Z',
+   'M37 104L23 87C11 71 29 62 39 75L50 89Q47 99 37 104Z'
+ ];
+ const outline=hand?
+  'M24 125Q28 117 45 110L48 107L73 101L76 99L102 100L106 103L133 107L133 139L140 191C129 204 115 208 116 233Q87 241 58 233L57 216C56 202 39 193 34 175Z':
+  'M37 104Q41 90 49 83Q58 72 69 68Q83 61 97 61Q114 58 129 64Q150 54 160 60C177 87 154 113 143 141C136 161 146 184 145 198C145 225 129 237 107 237C80 237 68 220 65 196L54 144Q50 124 37 104Z';
+ const creases=hand?
+  'M22 87L30 83M30 103L38 99M45 58L58 55M51 81L63 78M81 39H95M81 68H96M118 54L130 56M115 78L128 80M155 125L167 132M40 132Q85 109 117 128M51 152Q88 133 108 143M133 140Q93 149 93 193M66 216Q86 222 109 216':
+  'M133 42Q145 46 159 41M100 41L113 39M70 51L80 48M45 64L55 59M31 86L39 81M53 105Q86 81 109 87M142 82Q120 90 120 120M123 113Q83 141 101 175M86 194Q104 180 125 188';
+ const area=(d,name)=>'<path class="skin" data-site="'+side+name+'" fill="url(#wash'+view+')" d="'+d+'"/>';
+ return '<svg class="map" viewBox="0 0 200 244" role="img" aria-label="'+side+(hand?'手掌及五指':'腳掌及五趾')+'">'+
+ '<defs><linearGradient id="wash'+view+'" x2="1" y2=".35"><stop stop-color="#eaf1f7"/><stop offset="1" stop-color="#cfdfea"/></linearGradient></defs>'+
+ '<g'+(side==='左'?' transform="translate(200 0) scale(-1 1)"':'')+'>'+area(outline,base)+digits.map((d,i)=>area(d,names[i])).join('')+
+ '<g class="detail"><path d="'+creases+'"/></g></g><g class="marks"></g></svg>';
+}
+for(const v of detailViews)$(v).innerHTML=digitMap(v);
+function locate(view,x,y){
+ if(view.endsWith('Face')){
+   const right=view==='rightFace', side=right?'右':'左';
+   if(right)x=160-x;
+   if(y<25)return side+'側頭頂';
+   if(y>119||(y>101&&x>96))return side+'頸部';
+   if(x>=86&&x<108&&y>=57&&y<89)return side+'耳';
+   if(x>=108)return side+'側枕部';
+   if(y<51&&x<66)return side+'額部';
+   if(x>65&&y<67)return side+'顳部';
+   if(y<58)return side+'眉部';
+   if(x<43&&y>63&&y<88)return '鼻部';
+   if(y<71)return side+'眼周';
+   if(y>=89&&y<104&&x<55)return '口唇';
+   if(y>=101&&x<58)return '下巴';
+   if(y>=94)return side+'下顎';
+   return side+'臉頰';
+ }
+ const back=view==='back', side=(x<105)!==back?'右':'左', dx=Math.abs(x-105);
+ if(y<55){
+   if(y<19)return '頭頂';
+   if(dx>18&&y>30&&y<46)return side+'耳';
+   if(back)return '枕部';
+   if(y<30)return '額部';
+   if(y>48)return '下巴';
+   if(dx<5&&y<45)return '鼻部';
+   if(y<38)return side+'眼周';
+   return side+'臉頰';
+ }
+ if(y<71&&dx<27)return back?'後頸部':'前頸部';
+ if(y<99&&dx>32)return side+'肩部';
+ if((y<154&&dx>39)||(y>=154&&dx>46)){
+   if(y<140)return side+'上臂';
+   if(y<160)return side+'手肘';
+   if(y<199)return side+'前臂';
+   if(y<213)return side+'手腕';
+   if(y<232)return side+'手';
+   return side+'手指';
+ }
+ const lr=dx<6?'中央':side;
+ if(y<132)return lr+(back?'上背部':'胸部');
+ if(y<181)return lr+(back?'腰背部':(y<155?'上腹部':'下腹部'));
+ if(y<218){
+   if(back)return lr+'臀部';
+   if(dx>24)return side+'髖部';
+   if(dx<9)return '骨盆前側';
+   return side+'鼠蹊部';
+ }
+ if(y<278)return side+'大腿';
+ if(y<307)return side+'膝部';
+ if(y<402)return side+'小腿';
+ if(y<424)return side+'腳踝';
+ return side+(y<439||back?'足部':'腳趾');
+}
+
+// Case data lives only in this document.
+const kinds=['擦傷','挫傷','撕裂傷','開放性傷口'];
+const colors=['#e5821a','#8155c4','#d94556','#2f7bc9'];
+const mechanisms=['車禍','墜落','跌倒','被打'];
+const vehicles=['卡車','汽車','機車','行人','電動腳踏車','腳踏車','滑板'];
+const symptomGroups=[['頭部','ILOC','Vomit','Dizziness','Limb weakness','Slurred speech','Facial palsy'],['胸部','Chest pain','Dyspnea'],['腹部','Abdominal pain']];
+let active=0,chosen=false,kind=0,details={},injuries=[],undoStack=[],editing=null;
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let timer;
+function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,2600)}
+function options(key,values,cls=''){
+ return '<div class="grid '+cls+'">'+values.map(v=>'<button data-key="'+key+'" class="'+(v==='電動腳踏車'?'wide':'')+'" aria-pressed="'+(details[key]===v)+'">'+v+'</button>').join('')+'</div>';
+}
+function field(title,body){return '<div class="field"><span>'+title+'</span>'+body+'</div>'}
+function input(key,placeholder,attr=''){
+ return '<input autocomplete="off" id="'+key+'" value="'+escapeHTML(details[key]||'')+'" maxlength="100" aria-label="'+placeholder+'" placeholder="'+placeholder+'" '+attr+'>';
+}
+function customInput(key,placeholder,example){
+ return input(key,placeholder)+'<label class="translation" id="customTranslation" hidden>請補充英文，供病史使用'+input(key+'English',example,'disabled')+'</label>';
+}
+function syncTranslation(){
+ const key=active===2?'special':active===3?'attacker':'';
+ if(!key)return;
+ const value=details[key]?.trim(),extra=$(key+'English');
+ const missing=!!value&&!translateText(value,key==='special'?places:people);
+ $('customTranslation').hidden=extra.disabled=!missing;
+ extra.required=missing;
+ extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請填入英文以完成病史。':'');
+}
+function drawFields(){
+ $('mechanisms').innerHTML=mechanisms.map((v,i)=>'<button data-mode="'+i+'" aria-pressed="'+(i===active)+'">'+icon(['car','drop','fall','hit'][i])+v+'</button>').join('');
+ let html='';
+ if(active===0){
+   html=field('病人交通工具',options('vehicle',vehicles))+
+   (details.vehicle==='行人'?'':field('病人身分',options('role',['駕駛','乘客'],'two')))+
+   field('事故類型或對方交通工具',options('other',['自摔','自撞'],'two')+options('other',vehicles));
+ } else if(active===1){
+   html=field('墜落高度','<div class="line">'+input('height','輸入高度','type="number" min="0.000001" step="any" inputmode="decimal"')+options('unit',['層樓','公尺'],'two')+'</div>');
+ } else if(active===2){
+   html=field('跌倒地點',options('place',['平地','樓梯'],'two'))+field('特殊地點',customInput('special','輸入其他地點或補充說明','例如 the bathroom'));
+ } else if(active===3){
+   html=field('對方身分',customInput('attacker','輸入對方身分','例如 a stranger'))+field('武器',options('weapon',['棍棒','刀子','徒手'],'three'));
+ }
+ $('fields').innerHTML=html;
+ syncTranslation();
+}
+function syncTime(){
+ const input=$('injuryTime');
+ const invalid=!!input.value.trim()&&!timeInEnglish(input.value);
+ $('timeError').hidden=!invalid;
+ input.setCustomValidity(invalid?$('timeError').textContent:'');
+}
+$('justNow').onchange=()=>{
+ if($('justNow').checked)$('injuryTime').value='';
+ syncTime();updateOutput();
+};
+$('injuryTime').oninput=()=>{
+ if($('injuryTime').value.trim())$('justNow').checked=false;
+ syncTime();updateOutput();
+};
+$('mechanisms').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ active=Number(b.dataset.mode);chosen=true;
+ if(active===1&&!details.unit)details.unit='公尺';
+ drawFields();updateOutput();
+};
+$('fields').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const key=b.dataset.key, v=b.textContent;
+ details[key]=details[key]===v&&key!=='unit'?'':v;
+ if(details.vehicle==='行人')details.role='';
+ chosen=true;drawFields();updateOutput();
+};
+$('fields').oninput=e=>{
+ if(e.target.tagName!=='INPUT')return;
+ const key=e.target.id;
+ if(key==='special'||key==='attacker'){
+   details[key+'English']='';
+   $(key+'English').value='';
+ }
+ details[key]=e.target.value;chosen=true;syncTranslation();updateOutput();
+};
+$('regions').innerHTML=symptomGroups.map(([title,...values],i)=>`
+ <div class="symp">
+   <div class="heading">
+     <label class="slabel"><input autocomplete="off" type="checkbox" class="region" value="${title}" aria-controls="symptoms-${i}" aria-describedby="status-${i}">${title}</label>
+     <span class="region-state" id="status-${i}"></span>
+   </div>
+   <div class="checks" role="group" aria-label="${title}症狀" id="symptoms-${i}">
+     ${values.map(v=>'<label><input disabled autocomplete="off" type="checkbox" value="'+v+'">'+v+'</label>').join('')}
+   </div>
+ </div>`).join('');
+const regions=[...$('regions').querySelectorAll('.region')];
+function syncRegion(region){
+ const group=region.closest('.symp');
+ group.classList.toggle('injured',region.checked);
+ group.querySelectorAll('.checks input').forEach(box=>{
+   box.disabled=!region.checked;
+   if(box.disabled)box.checked=false;
+ });
+}
+$('checks').onchange=e=>{
+ if(e.target.classList.contains('region'))syncRegion(e.target);
+ updateOutput();
+};
+function chooseType(k){
+ kind=k;
+ $('types').innerHTML=kinds.map((name,i)=>'<button data-kind="'+i+'" aria-pressed="'+(kind===i)+'"><span class="dot"></span>'+name+'</button>').join('');
+}
+$('types').onclick=e=>{
+ const b=e.target.closest('button');if(b)chooseType(Number(b.dataset.kind));
+};
+function getPoint(view,event){
+ const svg=$(view).querySelector('svg');
+ const pt=svg.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;
+ const {x,y}=pt.matrixTransform(svg.getScreenCTM().inverse());
+ return {view,x,y,site:event.currentTarget.dataset.site||locate(view,x,y)};
+}
+for(const view of views)for(const skin of $(view).querySelectorAll('.skin')){
+ skin.onpointermove=e=>{
+   if(e.pointerType==='touch')return;
+   const tip=$('tip');
+   tip.textContent=getPoint(view,e).site;tip.hidden=false;
+   tip.style.left=Math.min(innerWidth-tip.offsetWidth-4,e.clientX+14)+'px';
+   tip.style.top=Math.max(5,e.clientY-39)+'px';
+ };
+ skin.onpointerleave=()=> $('tip').hidden=true;
+ skin.onclick=e=>{
+   $('tip').hidden=true;
+   remember();injuries.push({...getPoint(view,e),kind,cm:''});renderInjuries();
+   const index=injuries.length-1;
+   const box=$('injuries').querySelector('[data-idx="'+index+'"] input');
+   if(box&&box.getBoundingClientRect().top<innerHeight-35&&box.getBoundingClientRect().top>0)box.focus({preventScroll:true});
+   else toast('已新增'+injuries[index].site+kinds[kind]+(kind>=2?'，可至清單填寫長度':''));
+ };
+}
+function remember(){
+ undoStack.push(injuries.map(r=>({...r})));
+ if(undoStack.length>80)undoStack.shift();
+}
+$('undo').onclick=()=>{if(undoStack.length){injuries=undoStack.pop();renderInjuries()}};
+const zoomButtons=document.querySelectorAll('.faceZoom');
+const viewLabels={leftFace:'左側臉',rightFace:'右側臉',rightHand:'右手',leftHand:'左手',rightFoot:'右腳',leftFoot:'左腳'};
+function zoomPair(selected='',pair=null){
+ for(const button of zoomButtons){
+   if(pair&&button.parentElement!==pair)continue;
+   const id=button.getAttribute('aria-controls'),label=viewLabels[id];
+   const enlarged=selected===id;
+   $(id).hidden=!!selected&&!enlarged;
+   $(id).classList.toggle('enlarged',enlarged);
+   button.setAttribute('aria-pressed',String(enlarged));
+   button.title=(enlarged?'縮小':'放大')+label;
+   button.setAttribute('aria-label',button.title);
+   button.innerHTML=label+icon(enlarged?'zoomOut':'zoomIn');
+ }
+}
+for(const button of zoomButtons)button.onclick=()=>{
+ zoomPair(button.getAttribute('aria-pressed')==='true'?'':button.getAttribute('aria-controls'),button.parentElement);
+ drawMarks();
+};
+function switchMaps(detailed){
+ $('standardMaps').hidden=detailed;
+ $('detailMaps').hidden=!detailed;
+ $('detailToggle').setAttribute('aria-expanded',String(detailed));
+ $('detailToggle').innerHTML=detailed?icon('zoomOut')+'返回人體與頭部圖':icon('zoomIn')+'手指與腳趾放大圖';
+ $('tip').hidden=true;
+ drawMarks();
+}
+$('detailToggle').onclick=()=>switchMaps($('detailMaps').hidden);
+window.addEventListener('resize',()=>{if(injuries.length)drawMarks()});
+function drawMarks(){
+ for(const view of ($('detailMaps').hidden?standardViews:detailViews)){
+   if($(view).hidden)continue;
+   const layer=$(view).querySelector('.marks');
+   const svg=$(view).querySelector('svg'),bounds=svg.viewBox.baseVal;
+   const size=view==='front'||view==='back'?10.5:Math.min(12,11*bounds.width/svg.getBoundingClientRect().width);
+   const points=[];
+   let html='';
+   injuries.forEach(({view:v,x,y,kind:k},i)=>{
+     if(v!==view)return;
+     let cx=x,cy=y;
+     for(let j=0;points.some(p=>Math.hypot(p.x-cx,p.y-cy)<2*size)&&j<180;j++){
+       const r=2.08*size*(1+Math.floor(j/8)),a=j*Math.PI/4;
+       cx=Math.max(bounds.x+size,Math.min(bounds.x+bounds.width-size,x+Math.cos(a)*r));
+       cy=Math.max(size,Math.min(bounds.height-size,y+Math.sin(a)*r));
+     }
+     points.push({x:cx,y:cy});
+     html+='<g fill="'+colors[k]+'"><path d="M'+x+' '+y+' L'+cx+' '+cy+'" stroke="'+colors[k]+'" stroke-width="'+size*.17+'"/><circle cx="'+cx+'" cy="'+cy+'" r="'+size+'" stroke="white" stroke-width="'+size*.19+'"/><text x="'+cx+'" y="'+(cy+size*.4)+'" text-anchor="middle" font-size="'+size*(i<9?1.24:1.05)+'" font-weight="700" font-family="Arial,sans-serif" fill="white">'+(i+1)+'</text></g>';
+   });
+   layer.innerHTML=html;
+ }
+}
+function renderInjuries(){
+ drawMarks();
+ $('undo').disabled=!undoStack.length;
+ $('total').textContent=injuries.length+' 處';
+ $('injuries').innerHTML=kinds.map((name,k)=>{
+   const rows=[];
+   injuries.forEach((r,i)=>{
+     if(r.kind!==k)return;
+     const site=escapeHTML(r.site);
+     const length=k<2?'':'<label class="length"><input type="number" min="0.000001" step="any" autocomplete="off" inputmode="decimal" aria-label="第'+(i+1)+'處傷口長度（公分）" value="'+escapeHTML(r.cm)+'" placeholder="長度">cm</label>';
+     rows.push('<div class="item" data-idx="'+i+'"><span class="idnum">'+(i+1)+'</span><button class="clean location" style="overflow-wrap:anywhere" title="編輯傷勢">'+site+icon('edit')+'</button>'+length+'<button class="clean remove" aria-label="刪除第'+(i+1)+'處'+site+name+'">'+icon('x')+'</button></div>');
+   });
+   return '<div class="category" data-kind="'+k+'"><div class="group-title"><span><b class="dot"></b>'+name+'</span><div class="n '+(rows.length?'active':'')+'">'+rows.length+'</div></div>'+(rows.join('')||'<p class="empty">尚無標記</p>')+'</div>';
+ }).join('');
+ updateOutput();
+}
+$('injuries').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const i=Number(b.closest('.item').dataset.idx);
+ if(b.classList.contains('remove')){remember();injuries.splice(i,1);renderInjuries()}
+ else openEditor(i);
+};
+$('injuries').oninput=e=>{
+ const el=e.target;
+ if(el.tagName!=='INPUT')return;
+ const i=Number(el.closest('.item').dataset.idx);
+ injuries[i].cm=el.value;updateOutput();
+};
+$('selectType').innerHTML=kinds.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
+const siteNames=new Set();
+for(const area of document.querySelectorAll('[data-site]'))siteNames.add(area.dataset.site);
+for(const view of standardViews){
+ const face=view.endsWith('Face');
+ for(let y=10;y<(face?142:450);y+=3){
+  for(let x=face?30:10;x<(face?134:203);x+=3)siteNames.add(locate(view,x,y));
+ }
+}
+$('siteList').innerHTML=[...siteNames].map(s=>'<option value="'+s+'"></option>').join('');
+function openEditor(i){
+ editing=i;
+ const r=injuries[i]||{kind,site:'',cm:''};
+ $('editTitle').textContent=i===null?'手動新增部位':'編輯第 '+(i+1)+' 處傷勢';
+ $('selectType').value=r.kind;
+ $('site').value=r.site;$('siteEnglish').value=r.english||'';syncSiteTranslation();
+ $('cm').value=r.cm;measureToggle();
+ $('edit').showModal();$('site').focus();
+}
+function syncSiteTranslation(){
+ const site=$('site').value.trim(),extra=$('siteEnglish');
+ const missing=!!site&&!siteInEnglish(site);
+ $('siteTranslation').hidden=extra.disabled=!missing;
+ extra.required=missing;
+ extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請輸入部位的英文名稱。':'');
+}
+$('site').oninput=()=>{$('siteEnglish').value='';syncSiteTranslation()};
+$('siteEnglish').oninput=syncSiteTranslation;
+function measureToggle(){
+ $('measure').hidden=Number($('selectType').value)<2;
+ $('cm').disabled=$('measure').hidden;
+}
+$('selectType').onchange=measureToggle;
+$('manual').onclick=()=>openEditor(null);
+$('editForm').onsubmit=e=>{
+ e.preventDefault();
+ const site=normalizeSite($('site').value);
+ if(!site){$('site').value='';$('site').reportValidity();return}
+ const k=Number($('selectType').value);
+ const changes={site,english:$('siteEnglish').disabled?'':normalizeSite($('siteEnglish').value),kind:k,cm:k>=2?$('cm').value:''};
+ remember();
+ if(editing===null)injuries.push(changes);
+ else Object.assign(injuries[editing],changes);
+ $('edit').close();renderInjuries();
+};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+// Flag mismatches without changing the user's explicit checkbox state.
+const regionSites={頭部:/\b(head|scalp|forehead|face|eye|ear|nose|lip|cheek|jaw|chin|periorbital|temporal|occipital|eyebrow|lips)\b/i,胸部:/\b(chest|rib|ribs|thorax|sternum)\b/i,腹部:/\b(abdomen|abdominal|umbilicus)\b/i};
+function regionConflict(region){
+ return !region.checked&&injuries.some(r=>regionSites[region.value].test(siteInEnglish(r.site)||r.english||''));
+}
+const sectionNames=['病史','理學檢查','ICD-10'];
+$('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
+// Offline English history. Only translate known labels. Preserve custom English wording.
+const anatomy={
+ '頭頂':'vertex of the scalp','側頭頂':'superior scalp','頭部':'head','頭皮':'scalp',
+ '額部':'forehead','額頭':'forehead','前額':'forehead','眼周':'periorbital region',
+ '耳':'ear','耳朵':'ear','顳部':'temporal region','眉部':'eyebrow','眉毛':'eyebrow',
+ '鼻部':'nose','鼻子':'nose','鼻樑':'nasal bridge','口唇':'lips','上唇':'upper lip','下唇':'lower lip',
+ '臉頰':'cheek','臉部':'face','下顎':'jaw','下巴':'chin','枕部':'occipital region','側枕部':'occipital region',
+ '頸部':'neck','前頸部':'anterior neck','後頸部':'posterior neck','肩部':'shoulder','肩膀':'shoulder',
+ '胸部':'chest','胸壁':'chest wall','腹部':'abdomen','上腹部':'upper abdomen','下腹部':'lower abdomen',
+ '上背部':'upper back','腰背部':'lower back','背部':'back','腰部':'lower back',
+ '上臂':'upper arm','前臂':'forearm','手臂':'arm','手肘':'elbow','肘部':'elbow','手腕':'wrist',
+ '手指':'fingers','手':'hand','拇指':'thumb',
+ '食指':'index finger','中指':'middle finger','無名指':'ring finger','小指':'little finger',
+ '骨盆前側':'anterior pelvis','髖部':'hip','臀部':'buttock','鼠蹊部':'groin','腹股溝':'groin',
+ '大腿':'thigh','膝部':'knee','膝蓋':'knee','小腿':'lower leg',
+ '腳踝':'ankle','踝部':'ankle','腳趾':'toes','腳':'foot','足部':'foot',
+ '大腳趾':'great toe','第一趾':'great toe','第二趾':'second toe','第三趾':'third toe','第四趾':'fourth toe','第五趾':'fifth toe','小趾':'fifth toe','小腳趾':'fifth toe'
+};
+const places={
+ '浴室':'in the bathroom','廁所':'in the restroom','洗手間':'in the restroom','家裡':'at home','家中':'at home','家':'at home',
+ '客廳':'in the living room','房間':'in a room','臥室':'in the bedroom','廚房':'in the kitchen','陽台':'on the balcony',
+ '大門口':'at the entrance','門口':'at the entrance','樓梯間':'in a stairwell','走廊':'in a hallway','樓梯':'on the stairs',
+ '馬路':'on the road','馬路上':'on the road','路上':'on the road','路邊':'by the roadside','人行道':'on the sidewalk',
+ '工地':'at a construction site','公司':'at work','工作場所':'at work','工廠':'at a factory','學校':'at school',
+ '公園':'in a park','市場':'at a market','醫院':'at the hospital','停車場':'in a parking lot','捷運站':'at a metro station'
+};
+const people={
+ '陌生人':'a stranger','不認識的人':'a stranger','不明人士':'an unidentified person','路人':'a passerby',
+ '朋友':'a friend','同學':'a classmate','同事':'a coworker','鄰居':'a neighbor','家人':'a family member',
+ '親戚':'a relative','丈夫':'the patient’s husband','老公':'the patient’s husband','先生':'the patient’s husband',
+ '妻子':'the patient’s wife','老婆':'the patient’s wife','太太':'the patient’s wife','配偶':'the patient’s spouse',
+ '男友':'the patient’s boyfriend','男朋友':'the patient’s boyfriend','女友':'the patient’s girlfriend','女朋友':'the patient’s girlfriend',
+ '父親':'the patient’s father','爸爸':'the patient’s father','母親':'the patient’s mother','媽媽':'the patient’s mother',
+ '兒子':'the patient’s son','女兒':'the patient’s daughter','哥哥':'the patient’s older brother','弟弟':'the patient’s younger brother',
+ '姐姐':'the patient’s older sister','姊姊':'the patient’s older sister','妹妹':'the patient’s younger sister'
+};
+function isEnglish(value){
+ return /[a-z]/i.test(value)&&!/[^\x20-\x7e’‘“”–—]/.test(value);
+}
+function translateText(value,dict){
+ const raw=(value||'').trim();
+ return Object.prototype.hasOwnProperty.call(dict,raw)?dict[raw]:isEnglish(raw)?raw:'';
+}
+function normalizeSite(site){
+ return site.trim()
+   .replace(/(上臂|前臂|手臂|大腿|膝部|小腿|手腕|腳踝|手|足部)(前側|後側|前面|後面)$/,'$1')
+   .replace(/(手掌|手背|手心|手部)$/,'手').replace(/(足背|足底|足跟|腳掌|腳背|腳底|腳跟)$/,'足部')
+   .replace(/膝窩$/,'膝部')
+   .replace(/^(?:dorsum|back|palm|sole) of (?:the )?((?:left |right )?(?:hand|foot))$/i,'$1')
+   .replace(/\b(?:anterior|posterior|dorsal|palmar|plantar) (?=(?:(?:left|right) )?(?:upper arm|forearm|arm|hand|wrist|thigh|knee|lower leg|leg|ankle|foot)$)/i,'')
+   .replace(/\bpalm$/i,'hand').replace(/\b(?:sole|heel)$/i,'foot').replace(/\bpopliteal fossa$/i,'knee');
+}
+function siteInEnglish(site){
+ const raw=normalizeSite(site);
+ if(isEnglish(raw))return raw;
+ const match=raw.match(/^(中央|左|右|雙側|雙)?(.+)$/);
+ if(!match)return '';
+ const prefix=match[1]||'';
+ let name=match[2];
+ if(!anatomy[name]&&name.startsWith('側'))name=name.slice(1);
+ const part=anatomy[name];
+ if(!part)return '';
+ if(prefix==='中央'&&name==='臀部')return 'midline of the buttocks';
+ if(prefix==='雙側'||prefix==='雙')return siteInEnglish('左'+match[2])+' and '+siteInEnglish('右'+match[2]);
+ const side=({'左':'left ','右':'right ','中央':'central '})[prefix]||'';
+ return side+part;
+}
+const transport={'卡車':'truck','汽車':'car','機車':'motorcycle','電動腳踏車':'electric bicycle','腳踏車':'bicycle','滑板':'skateboard','行人':'pedestrian'};
+function mechanismInEnglish(mode,d){
+ if(mode===0){
+   const vehicle=transport[d.vehicle],other=transport[d.other];
+   let patient=vehicle||'';
+   if(vehicle!=='pedestrian'){
+     if(d.role==='乘客')patient=vehicle?vehicle+' passenger':'passenger';
+     else if(d.role==='駕駛')patient=vehicle?vehicle+(['truck','car'].includes(vehicle)?' driver':' rider'):'driver';
+     else if(vehicle)patient='traveling '+(['truck','car'].includes(vehicle)?'in ':'on ')+(vehicle==='electric bicycle'?'an ':'a ')+vehicle;
+   }
+   const solo=d.other==='自摔'?'fall without a collision':d.other==='自撞'?'single-vehicle collision':'';
+   const context=[patient?'patient: '+patient:'',solo,other?'other party: '+other:''].filter(Boolean);
+   return 'Traffic accident'+(context.length?' ('+context.join(', ')+')':'');
+ }
+ if(mode===1){
+   if(!(Number(d.height)>0))return 'Fall from a height';
+   const unit=d.unit==='層樓'?(Number(d.height)===1?'story':'stories'):(Number(d.height)===1?'meter':'meters');
+   return 'Fall from a height of '+d.height+' '+unit;
+ }
+ if(mode===2){
+   const fall=d.place==='平地'?'Ground-level fall':'Fall';
+   const location=d.special?.trim()?(translateText(d.special,places)||translateText(d.specialEnglish,{})):'';
+   const place=location.replace(/^(?:at|in|on|by)\s+/i,'');
+   if(d.place==='樓梯'&&(!place||/^(the )?stairs$/i.test(place)))return 'Fall at the stairs';
+   const event=d.place==='樓梯'?'Fall on stairs':fall;
+   if(!place)return event;
+   if(/^(while|during|from)\s/i.test(place))return event+' '+place;
+   return event+' at '+(/^(near|outside|inside)\s/i.test(place)?'a location ':'')+place;
+ }
+ const assailant=translateText(d.attacker,people)||translateText(d.attackerEnglish,{});
+ const weapon=({'棍棒':' with a club','刀子':' with a knife'})[d.weapon]||'';
+ return (d.weapon==='徒手'?'Unarmed assault':'Assault')+(assailant&&d.attacker?.trim()?' by '+assailant:'')+weapon;
+}
+function joinEnglish(items){
+ if(items.length<3)return items.join(' and ');
+ return items.slice(0,-1).join(', ')+', and '+items[items.length-1];
+}
+function timeInEnglish(value){
+ const raw=value.normalize('NFKC').trim();
+ if(!raw)return '';
+ const t=raw.replace(/\s+/g,'');
+ if(/^(剛剛|剛才)$/.test(t))return 'just now';
+ if(t==='半小時前')return '30 minutes ago';
+ const elapsed=t.match(/^(約)?(\d+(?:\.\d+)?)(分鐘?|小時|天|秒鐘?)前$/);
+ if(elapsed){
+   const [,approx,n,unit]=elapsed;
+   const word=unit[0]==='分'?'minute':unit[0]==='秒'?'second':unit==='天'?'day':'hour';
+   return (approx?'about ':'')+n+' '+word+(Number(n)===1?'':'s')+' ago';
+ }
+ const clock=t.match(/^(今天|昨天|昨日|今日|前天)?(上午|下午|凌晨|晚上|早上|中午)?(\d{1,2})(?::?(\d{2})|[點時](半|\d{1,2})?分?)$/);
+ if(clock){
+   const [,day,period,h,mm,min]=clock;
+   let hour=Number(h);
+   const minute=min==='半'?30:Number(mm||min||0);
+   if(hour>23||minute>59||(period&&hour>12))return '';
+   if(period)hour=hour%12+(['下午','晚上','中午'].includes(period)?12:0);
+   const date={今天:'today',今日:'today',昨天:'yesterday',昨日:'yesterday',前天:'the day before yesterday'}[day];
+   return 'at '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+(date?' '+date:'');
+ }
+ if(/^\d{1,2}(:[0-5]\d)?\s*(am|pm)$/i.test(raw))return 'at '+raw;
+ return isEnglish(raw)?raw:'';
+}
+function symptomName(value){
+ return value==='ILOC'?value:value==='Vomit'?'vomiting':value.toLowerCase();
+}
+function injuryLines(wounds,exam=false){
+ const lines=[];
+ for(const [k,label] of [[1,'Contusion'],[0,'A/w'],[2,'L/w'],[3,'Open wound']]){
+   const sites=new Map();
+   for(const wound of wounds){
+     if(wound.kind!==k)continue;
+     const site=siteInEnglish(wound.site)||wound.english;
+     if(!site)continue;
+     const location=/^the /i.test(site)?site:'the '+site;
+     if(exam&&k>=2){
+       const length=Number(wound.cm)>0?' '+wound.cm+'cm':'';
+       lines.push(label+length+' over '+location);
+     }else{
+       sites.set(location,(sites.get(location)||0)+1);
+     }
+   }
+   const entries=[...sites].map(([site,count])=>site+(count>1?' (x'+count+')':''));
+   if(entries.length)lines.push(label+' over '+joinEnglish(entries));
+ }
+ return lines;
+}
+function examText(wounds){
+ return injuryLines(wounds,true).join('\n');
+}
+function formatHistory(mechanism,wounds,findings,tetanus,time=''){
+ if(!mechanism&&!time&&!wounds.length&&!findings.some(f=>f.injured)&&!tetanus)return '';
+ const lines=['Chief complaint:'+(mechanism?' '+mechanism:'')+(time&&mechanism?' '+time:'')];
+ if(time&&!mechanism)lines.push('Time of injury: '+time.replace(/^at /,''));
+ lines.push(...injuryLines(wounds));
+ lines.push('');
+ const negativeLines=[];
+ for(const {region,injured,symptoms} of findings){
+   const positive=injured?symptoms:[];
+   if(!injured)negativeLines.push('No '+region+' injury.');
+   else lines.push(region[0].toUpperCase()+region.slice(1)+' injury'+(positive.length?' with '+joinEnglish(positive.map(symptomName)):'')+'.');
+   if(region==='head'){
+     const negatives=symptomGroups[0].slice(1).filter(v=>!positive.includes(v));
+     if(negatives.length)negativeLines.push(negatives.map(v=>'No '+symptomName(v)+'.').join(' '));
+   }
+ }
+ lines.push(...negativeLines);
+ lines.push('Tetanus toxoid in recent 5 years:'+(tetanus?' '+tetanus:''),'Allergy:','Past history:');
+ return lines.join('\n');
+}
+function historyText(){
+ const findings=regions.map((r,i)=>({
+   region:['head','chest','abdominal'][i],injured:r.checked,
+   symptoms:[...$('symptoms-'+i).querySelectorAll('input:enabled:checked')].map(box=>box.value)
+ }));
+ const tetanus=$('tetanus-yes').checked?'Yes':$('tetanus-no').checked?'No':'';
+ const time=$('justNow').checked?'just now':timeInEnglish($('injuryTime').value);
+ return formatHistory(chosen?mechanismInEnglish(active,details):'',injuries,findings,tetanus,time);
+}
+// ICD-10-CM FY 2023, initial encounter. Code order follows kinds (abrasion, contusion, laceration, unspecified open wound).
+// Reference: CDC 2023 code file and Alphabetic Index. No foreign body, nail involvement or cavity penetration modeled.
+const dxSites=new Map();
+for(const [rank,aliases,values] of [
+ [1,"scalp|vertex of the scalp|superior scalp|occipital region","S0001XA S0003XA S0101XA S0100XA"],
+ [1,"head","S0091XA S0093XA S0191XA S0190XA"],
+ [2,"forehead|temporal region|face","S0081XA S0083XA S0181XA S0180XA"],
+ [3,"right eyebrow|right periorbital region|right eyelid","S00211A S0011XA S01111A S01101A"],
+ [3,"left eyebrow|left periorbital region|left eyelid","S00212A S0012XA S01112A S01102A"],
+ [3,"eyebrow|periorbital region|eyelid","S00219A S0010XA S01119A S01109A"],
+ [4,"right ear","S00411A S00431A S01311A S01301A"],
+ [4,"left ear","S00412A S00432A S01312A S01302A"],
+ [4,"ear","S00419A S00439A S01319A S01309A"],
+ [4,"right cheek","S0081XA S0083XA S01411A S01401A"],
+ [4,"left cheek","S0081XA S0083XA S01412A S01402A"],
+ [4,"cheek","S0081XA S0083XA S01419A S01409A"],
+ [4,"nose","S0031XA S0033XA S0121XA S0120XA"],
+ [5,"chin|jaw","S0081XA S0083XA S0181XA S0180XA"],
+ [5,"lips|lip|upper lip|lower lip","S00511A S00531A S01511A S01501A"],
+ [5,"oral cavity","S00512A S00532A S01512A S01502A"],
+ [6,"anterior neck|posterior neck|right neck|left neck","S1081XA S1083XA S1181XA S1180XA"],
+ [6,"neck","S1091XA S1093XA S1191XA S1190XA"],
+ [7,"right shoulder","S40211A S40011A S41011A S41001A"],
+ [7,"left shoulder","S40212A S40012A S41012A S41002A"],
+ [7,"shoulder","S40219A S40019A S41019A S41009A"],
+ [8,"right chest|right chest wall","S20311A S20211A S21111A S21101A"],
+ [8,"left chest|left chest wall","S20312A S20212A S21112A S21102A"],
+ [8,"chest|chest wall","S2091XA S2020XA S2191XA S2190XA"],
+ [8,"central chest|central chest wall","S20314A S20214A S21119A S21109A"],
+ [8,"right upper back","S20411A S20221A S21211A S21201A"],
+ [8,"left upper back","S20412A S20222A S21212A S21202A"],
+ [8,"upper back","S20419A S20229A S21219A S21209A"],
+ [8,"central upper back","S20419A S20224A S21219A S21209A"],
+ [9,"right upper arm","S40811A S40021A S41111A S41101A"],
+ [9,"left upper arm","S40812A S40022A S41112A S41102A"],
+ [9,"upper arm","S40819A S40029A S41119A S41109A"],
+ [10,"right upper abdomen","S30811A S301XXA S31110A S31100A"],
+ [10,"left upper abdomen","S30811A S301XXA S31111A S31101A"],
+ [10,"central upper abdomen","S30811A S301XXA S31112A S31102A"],
+ [11,"abdomen|upper abdomen|lower abdomen|abdominal wall|flank","S30811A S301XXA S31119A S31109A"],
+ [11,"umbilicus|periumbilical region","S30811A S301XXA S31115A S31105A"],
+ [11,"right elbow","S50311A S5001XA S51011A S51001A"],
+ [11,"left elbow","S50312A S5002XA S51012A S51002A"],
+ [11,"elbow","S50319A S5000XA S51019A S51009A"],
+ [12,"right lower abdomen","S30811A S301XXA S31113A S31103A"],
+ [12,"left lower abdomen","S30811A S301XXA S31114A S31104A"],
+ [12,"central lower abdomen","S30811A S301XXA S31119A S31109A"],
+ [12,"lower back|central lower back","S30810A S300XXA S31010A S31000A"],
+ [13,"right forearm","S50811A S5011XA S51811A S51801A"],
+ [13,"left forearm","S50812A S5012XA S51812A S51802A"],
+ [13,"forearm","S50819A S5010XA S51819A S51809A"],
+ [14,"groin","S30811A S301XXA S31119A S31109A"],
+ [14,"anterior pelvis|pelvis","S30810A S300XXA S31010A S31000A"],
+ [14,"right hip","S70211A S7001XA S71011A S71001A"],
+ [14,"left hip","S70212A S7002XA S71012A S71002A"],
+ [14,"hip","S70219A S7000XA S71019A S71009A"],
+ [15,"right buttock","S30810A S300XXA S31811A S31819A"],
+ [15,"left buttock","S30810A S300XXA S31821A S31829A"],
+ [15,"buttock","S30810A S300XXA S31801A S31809A"],
+ [15,"midline of the buttocks|buttocks","S30810A S300XXA S31801A S31809A"],
+ [15,"right wrist","S60811A S60211A S61511A S61501A"],
+ [15,"left wrist","S60812A S60212A S61512A S61502A"],
+ [15,"wrist","S60819A S60219A S61519A S61509A"],
+ [16,"right hand","S60511A S60221A S61411A S61401A"],
+ [16,"left hand","S60512A S60222A S61412A S61402A"],
+ [16,"hand","S60519A S60229A S61419A S61409A"],
+ [17,"right thumb","S60311A S60011A S61011A S61001A"],
+ [17,"left thumb","S60312A S60012A S61012A S61002A"],
+ [17,"thumb","S60319A S60019A S61019A S61009A"],
+ [17,"right index finger","S60410A S60021A S61210A S61200A"],
+ [17,"left index finger","S60411A S60022A S61211A S61201A"],
+ [17,"index finger","S60419A S60029A S61219A S61209A"],
+ [17,"right middle finger","S60412A S60031A S61212A S61202A"],
+ [17,"left middle finger","S60413A S60032A S61213A S61203A"],
+ [17,"middle finger","S60419A S60039A S61219A S61209A"],
+ [17,"right ring finger","S60414A S60041A S61214A S61204A"],
+ [17,"left ring finger","S60415A S60042A S61215A S61205A"],
+ [17,"ring finger","S60419A S60049A S61219A S61209A"],
+ [17,"right little finger","S60416A S60051A S61216A S61206A"],
+ [17,"left little finger","S60417A S60052A S61217A S61207A"],
+ [17,"little finger","S60419A S60059A S61219A S61209A"],
+ [17,"finger|fingers","S60419A S6000XA S61219A S61209A"],
+ [18,"right thigh","S70311A S7011XA S71111A S71101A"],
+ [18,"left thigh","S70312A S7012XA S71112A S71102A"],
+ [18,"thigh","S70319A S7010XA S71119A S71109A"],
+ [19,"right knee","S80211A S8001XA S81011A S81001A"],
+ [19,"left knee","S80212A S8002XA S81012A S81002A"],
+ [19,"knee","S80219A S8000XA S81019A S81009A"],
+ [20,"right lower leg","S80811A S8011XA S81811A S81801A"],
+ [20,"left lower leg","S80812A S8012XA S81812A S81802A"],
+ [20,"lower leg","S80819A S8010XA S81819A S81809A"],
+ [21,"right ankle","S90511A S9001XA S91011A S91001A"],
+ [21,"left ankle","S90512A S9002XA S91012A S91002A"],
+ [21,"ankle","S90519A S9000XA S91019A S91009A"],
+ [22,"right foot","S90811A S9031XA S91311A S91301A"],
+ [22,"left foot","S90812A S9032XA S91312A S91302A"],
+ [22,"foot","S90819A S9030XA S91319A S91309A"],
+ [23,"right great toe|right big toe","S90411A S90111A S91111A S91101A"],
+ [23,"left great toe|left big toe","S90412A S90112A S91112A S91102A"],
+ [23,"great toe|big toe","S90413A S90119A S91113A S91103A"],
+ [23,"right second toe|right third toe|right fourth toe|right fifth toe|right little toe","S90414A S90121A S91114A S91104A"],
+ [23,"left second toe|left third toe|left fourth toe|left fifth toe|left little toe","S90415A S90122A S91115A S91105A"],
+ [23,"second toe|third toe|fourth toe|fifth toe|little toe","S90416A S90129A S91116A S91106A"],
+ [23,"toe|toes","S90416A S90129A S91119A S91109A"]
+]){
+ const codes=values.split(' ');
+ for(const name of aliases.split('|'))dxSites.set(name,{rank,codes});
+}
+const dxLabels=['Abrasion','Contusion','Laceration','Open wound'];
+const excludedCodes=new Set();
+function diagnose(wounds,symptoms,manual=''){
+ const groups=new Map(),alerts=new Set(),flags=new Map();
+ function add(code,rank,label,location){
+   if(!groups.has(code))groups.set(code,{code,rank,label,sites:new Set()});
+   const item=groups.get(code);
+   item.rank=Math.min(rank,item.rank);
+   if(location)item.sites.add(location);
+ }
+ for(const w of wounds){
+   const name=(siteInEnglish(w.site)||w.english||'').trim().toLowerCase().replace(/^the /,'');
+   if(!name){alerts.add('「'+w.site+'」請手動核對代碼。');continue}
+   for(const part of name.split(/ and (?=right |left )/)){
+     const generic=part.replace(/^(?:right|left) /,'');
+     const row=dxSites.get(part)||dxSites.get(generic);
+     if(!row){
+       alerts.add('「'+w.site+'」找不到對應碼，請手動補充。');continue;
+     }
+     if(/^(?:finger|fingers|toe|toes)$/.test(generic))alerts.add('指趾未細分，請核對或改用手腳放大圖。');
+     if(w.kind===2)alerts.add('撕裂傷依無異物列碼。');
+     if(w.kind>=2&&/chest|abdomen|abdominal|back|pelvis|groin|flank|umbil/.test(part))alerts.add('軀幹傷口依未穿透體腔列碼。');
+     if(w.kind!==0&&/thumb|finger|toe/.test(part))alerts.add('指趾傷依未傷及指甲或趾甲列碼。');
+     const mask=(flags.get(part)||0)|(w.kind<2?1:2);
+     flags.set(part,mask);
+     if(mask===3)alerts.add('同一部位有表淺及開放傷勢，請核對是否需取消表淺傷碼。');
+     add(row.codes[w.kind],row.rank,dxLabels[w.kind],part);
+   }
+ }
+ const auto=[...groups.values()].sort((a,b)=>a.rank-b.rank);
+ const rows=auto.map(item=>({code:item.code,label:item.label+' of '+joinEnglish([...item.sites])}));
+ const seen=new Set(groups.keys());
+ const tail=[];
+ if(symptoms.includes('Dizziness'))tail.push({code:'R42',label:'Dizziness'});
+ if(symptoms.includes('Vomit'))tail.push({code:'R1110',label:'Vomiting, unspecified'});
+ for(const s of tail)seen.add(s.code);
+ for(const entry of manual.split(/[\n;；]+/)){
+   const raw=entry.trim();
+   if(!raw)continue;
+   const match=raw.match(/^([A-Za-z]\d[A-Za-z0-9]\.?[A-Za-z0-9]{0,4})(?:\s+(.+))?$/);
+   if(!match){alerts.add('補充碼格式不符，請每行輸入一個代碼，可附英文診斷。');continue}
+   const code=match[1].replace('.','').toUpperCase();
+   if(!seen.has(code)){rows.push({code,label:match[2]||'',manual:true});seen.add(code)}
+ }
+ return {rows:rows.concat(tail),alerts:[...alerts]};
+}
+function currentDx(){
+ const symptoms=[...$('symptoms-0').querySelectorAll('input:enabled:checked')].map(box=>box.value);
+ return diagnose(injuries,symptoms,$('code').value);
+}
+function dxText(rows){
+ return rows.filter(r=>!excludedCodes.has(r.code)).map(r=>r.code+(r.label?'  '+r.label:'')).join('\n');
+}
+function renderDx({rows,alerts}){
+ for(const code of excludedCodes)if(!rows.some(r=>r.code===code))excludedCodes.delete(code);
+ $('diagnoses').innerHTML=rows.map(({code,label})=>'<label><input type="checkbox" autocomplete="off" value="'+code+'" '+(excludedCodes.has(code)?'':'checked')+'><span><b>'+code+'</b>'+escapeHTML(label)+'</span></label>').join('');
+ $('dxCaption').textContent=rows.length?'2023 ICD-10-CM 初期照護候選碼，僅複製勾選項目。':'依傷勢、頭暈及嘔吐自動列碼';
+ $('dxNotes').hidden=!alerts.length;
+ $('dxNotes').textContent=alerts.join('\n');
+ $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
+}
+function sections(dx=currentDx()){return [historyText(),examText(injuries),dxText(dx.rows)]}
+function combinedText(parts){
+ return [parts[0],parts[1]&&'Physical examination:\n'+parts[1],parts[2]&&'ICD-10:\n'+parts[2]].filter(Boolean).join('\n\n');
+}
+function updateOutput(){
+ const conflicts=[];
+ regions.forEach((region,i)=>{
+   const conflict=regionConflict(region);
+   if(conflict)conflicts.push(region.value);
+   region.closest('.symp').classList.toggle('conflict',conflict);
+   $('status-'+i).textContent=conflict?'已有傷勢，請核對':region.checked?'受傷，可複選症狀':'未受傷';
+ });
+ const warnings=[];
+ if(conflicts.length)warnings.push(conflicts.join('、')+'已有傷勢，但病史列為未受傷，請核對部位勾選。');
+ if($('fields').querySelector('.translation input:invalid'))warnings.push('請補填英文，讓病史包含完整機轉。');
+ $('historyNotice').hidden=!warnings.length;
+ $('historyNotice').textContent=warnings.join(' ');
+ const dx=currentDx();renderDx(dx);
+ const parts=sections(dx);
+ $('part0').textContent=parts[0];$('part1').textContent=parts[1];
+ document.querySelectorAll('[data-copy]').forEach(b=>b.disabled=!parts[Number(b.dataset.copy)]);
+ $('copyAll').disabled=!parts.some(Boolean);
+}
+$('code').oninput=updateOutput;
+$('diagnoses').onchange=e=>{
+ const box=e.target;
+ if(box.checked)excludedCodes.delete(box.value);
+ else excludedCodes.add(box.value);
+ const parts=sections();
+ document.querySelector('[data-copy="2"]').disabled=!parts[2];
+ $('copyAll').disabled=!parts.some(Boolean);
+};
+async function copySection(index){
+ const invalid=document.querySelector(index===0?'#mechanism :invalid':index===1?'#injuries :invalid':index===2?'#code:invalid':'#mechanism :invalid,#injuries :invalid,#code:invalid');
+ if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
+ const parts=sections();
+ const text=index===-1?combinedText(parts):parts[index];
+ if(!text)return;
+ let ok=false;
+ try{await navigator.clipboard.writeText(text);ok=true}catch{}
+ if(!ok){
+   $('copyText').value=text;$('fallback').showModal();$('copyText').focus();$('copyText').select();
+   try{ok=document.execCommand('copy')}catch{}
+   if(ok)$('fallback').close();
+ }
+ if(ok)toast('已複製'+(index===-1?'病歷':sectionNames[index]));
+}
+$('fallback').onclose=()=>$('copyText').value='';
+$('outputs').onclick=e=>{const b=e.target.closest('[data-copy]');if(b)copySection(Number(b.dataset.copy))};
+$('copyAll').onclick=()=>copySection(-1);
+$('reset').onclick=()=>$('confirm').showModal();
+function resetCase(){
+ details={};chosen=false;active=0;injuries=[];undoStack=[];editing=null;
+ $('justNow').checked=false;$('injuryTime').value='';syncTime();
+ $('checks').querySelectorAll('input').forEach(el=>el.checked=false);
+ regions.forEach(syncRegion);
+ excludedCodes.clear();$('manualCode').open=false;$('code').value='';$('editForm').reset();$('copyText').value='';
+ $('tip').hidden=true;$('toast').hidden=true;
+ zoomPair();switchMaps(false);drawFields();chooseType(0);renderInjuries();
+}
+$('clear').onclick=()=>{$('confirm').close();resetCase();toast('已清空紀錄')};
+resetCase();
+window.addEventListener('pageshow',e=>{if(e.persisted)resetCase()});
+</script>
+</body>
+</html>
