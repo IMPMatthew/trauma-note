@@ -94,13 +94,21 @@ input[type=checkbox]{flex:none;width:17px;height:17px;padding:0;margin:0;accent-
 .tool{gap:4px}
 .tool button{padding:6px}
 .tool button+button{margin-left:2px}
-#types{padding:17px var(--pad) 12px;gap:8px}
+#types{padding:17px var(--pad) 12px;gap:6px;grid-template-columns:1fr 1fr 1.25fr 1.68fr 1fr}
 #types button{min-height:43px;gap:6px;font-weight:600}
 #types button:hover,#types button[aria-pressed=true]{border-color:var(--c);color:var(--text);background:var(--pale);box-shadow:inset 0 0 0 .5px var(--c)}
 [data-kind="0"]{--c:#eb8c24;--text:#a25508;--pale:#fff6e9}
 [data-kind="1"]{--c:#8860cc;--text:#7448b5;--pale:#f6f1ff}
 [data-kind="2"]{--c:#e15361;--text:#b93542;--pale:#fff0f1}
 [data-kind="3"]{--c:#3684da;--text:#296ab6;--pale:#eff7ff}
+[data-kind="4"]{--c:#079588;--text:#00746a;--pale:#e5f8f5}
+.rom-target{display:none;cursor:pointer;stroke:var(--teal);stroke-width:1.6;fill:#88e3d5;fill-opacity:.55}
+.rom-mode .rom-target{display:inline}
+.rom-mode .rom-target:hover{fill-opacity:1;stroke-width:2.5}
+.rom-mode #detailMaps .skin[data-rom]{fill:#bfece5;stroke:var(--teal);cursor:pointer}
+.rom-mode #detailMaps .skin[data-rom]:hover{fill:#86dcd1}
+.rom-mode #detailMaps .skin:not([data-rom]),.rom-mode #standardMaps .faces .skin{cursor:not-allowed}
+#romNote{margin-top:6px;font-size:.82rem;color:#885315}
 .dot{display:inline-block;flex:none;background:var(--c);border-radius:50%;width:11px;height:11px}
 .hint{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--soft);font-size:.875rem;min-height:25px;margin:0 5px 11px}
 .hint .ic{width:16px;height:16px}
@@ -202,6 +210,7 @@ main{grid-template-columns:1fr;max-width:620px}
 .sub{display:none}.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}.actions .extra{display:none}
 .bodies .map{height:min(85vw,466px)}
 #types{grid-template-columns:1fr 1fr;gap:7px}#types button{min-height:38px;font-size:.93rem}
+#types button:last-child{grid-column:1/-1}
 .side:first-of-type{left:2%}.side:last-of-type{right:2%}
 .side{font-size:.75rem;height:21px;width:21px;line-height:20px}
 .checks label{font-size:.9rem}
@@ -267,7 +276,7 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="head"><h2><i data-icon="target"></i>傷勢標記</h2>
 <button id="undo" class="clean" disabled><i data-icon="undo"></i>復原上一步</button></div>
 <div id="types" class="grid" aria-label="傷勢種類"></div>
-<div class="hint"><i data-icon="pointer"></i>選擇傷勢後，點選圖上的受傷部位</div>
+<div class="hint"><i data-icon="pointer"></i><span id="mapHint">選擇傷勢後，點選圖上的受傷部位</span></div>
 <button id="detailToggle" aria-expanded="false" aria-controls="detailMaps"><i data-icon="zoomIn"></i>手指與腳趾放大圖</button>
 <div id="board">
 <div id="standardMaps">
@@ -479,8 +488,9 @@ function locate(view,x,y){
 }
 
 // Case data lives only in this document.
-const kinds=['擦傷','挫傷','撕裂傷','開放性傷口'];
-const colors=['#e5821a','#8155c4','#d94556','#2f7bc9'];
+const kinds=['擦傷','挫傷','撕裂傷','開放性傷口','ROM'];
+const colors=['#e5821a','#8155c4','#d94556','#2f7bc9','#007c72'];
+const hasLength=k=>k===2||k===3;
 const mechanisms=['車禍','墜落','跌倒','被打'];
 const vehicles=['卡車','汽車','機車','行人','電動腳踏車','腳踏車','滑板'];
 const symptomGroups=[['頭部','ILOC','Vomit','Dizziness','Limb weakness','Slurred speech','Facial palsy'],['胸部','Chest pain','Dyspnea'],['腹部','Abdominal pain']];
@@ -585,6 +595,8 @@ $('checks').onchange=e=>{
 };
 function chooseType(k){
  kind=k;
+ $('board').classList.toggle('rom-mode',k===ROM);
+ $('mapHint').textContent=k===ROM?'點選活動受限的關節，指趾請用放大圖':'選擇傷勢後，點選圖上的受傷部位';
  $('types').innerHTML=kinds.map((name,i)=>'<button data-kind="'+i+'" aria-pressed="'+(kind===i)+'"><span class="dot"></span>'+name+'</button>').join('');
 }
 $('types').onclick=e=>{
@@ -596,22 +608,40 @@ function getPoint(view,event){
  const {x,y}=pt.matrixTransform(svg.getScreenCTM().inverse());
  return {view,x,y,site:event.currentTarget.dataset.site||locate(view,x,y)};
 }
-for(const view of views)for(const skin of $(view).querySelectorAll('.skin')){
+// Mirror joint targets on the posterior view while preserving the patient's side.
+for(const view of ['front','back']){
+ const spots=[['肩部',58,89],['手肘',45,150],['手腕',26,205],['髖部',76,203],['膝部',85,292],['腳踝',86,413]];
+ const marks=$(view).querySelector('.marks');
+ for(const [joint,cx,cy] of spots)for(const side of ['左','右']){
+   const x=(view==='front')===(side==='右')?cx:210-cx;
+   marks.insertAdjacentHTML('beforebegin','<circle class="rom-target" data-site="'+side+joint+'" cx="'+x+'" cy="'+cy+'" r="12"/>');
+ }
+}
+for(const view of detailViews)for(const area of $(view).querySelectorAll('[data-site]')){
+ if(!/手$|足部$/.test(area.dataset.site))area.dataset.rom='';
+}
+for(const view of views)for(const skin of $(view).querySelectorAll('.skin,.rom-target')){
  skin.onpointermove=e=>{
    if(e.pointerType==='touch')return;
    const tip=$('tip');
-   tip.textContent=getPoint(view,e).site;tip.hidden=false;
+   const site=getPoint(view,e).site;
+   tip.textContent=kind===ROM&&!romParts(site).length?'ROM 僅限關節':site;tip.hidden=false;
    tip.style.left=Math.min(innerWidth-tip.offsetWidth-4,e.clientX+14)+'px';
    tip.style.top=Math.max(5,e.clientY-39)+'px';
  };
  skin.onpointerleave=()=> $('tip').hidden=true;
  skin.onclick=e=>{
    $('tip').hidden=true;
-   remember();injuries.push({...getPoint(view,e),kind,cm:''});renderInjuries();
+   const point=getPoint(view,e);
+   if(kind===ROM){
+     const error=romError(point.site,injuries);
+     if(error){toast(error);return}
+   }
+   remember();injuries.push({...point,kind,cm:''});renderInjuries();
    const index=injuries.length-1;
    const box=$('injuries').querySelector('[data-idx="'+index+'"] input');
    if(box&&box.getBoundingClientRect().top<innerHeight-35&&box.getBoundingClientRect().top>0)box.focus({preventScroll:true});
-   else toast('已新增'+injuries[index].site+kinds[kind]+(kind>=2?'，可至清單填寫長度':''));
+   else toast('已新增'+injuries[index].site+kinds[kind]+(hasLength(kind)?'，可至清單填寫長度':''));
  };
 }
 function remember(){
@@ -679,7 +709,7 @@ function renderInjuries(){
    injuries.forEach((r,i)=>{
      if(r.kind!==k)return;
      const site=escapeHTML(r.site);
-     const length=k<2?'':'<label class="length"><input type="number" min="0.000001" step="any" autocomplete="off" inputmode="decimal" aria-label="第'+(i+1)+'處傷口長度（公分）" value="'+escapeHTML(r.cm)+'" placeholder="長度">cm</label>';
+     const length=!hasLength(k)?'':'<label class="length"><input type="number" min="0.000001" step="any" autocomplete="off" inputmode="decimal" aria-label="第'+(i+1)+'處傷口長度（公分）" value="'+escapeHTML(r.cm)+'" placeholder="長度">cm</label>';
      rows.push('<div class="item" data-idx="'+i+'"><span class="idnum">'+(i+1)+'</span><button class="clean location" style="overflow-wrap:anywhere" title="編輯傷勢">'+site+icon('edit')+'</button>'+length+'<button class="clean remove" aria-label="刪除第'+(i+1)+'處'+site+name+'">'+icon('x')+'</button></div>');
    });
    return '<div class="category" data-kind="'+k+'"><div class="group-title"><span><b class="dot"></b>'+name+'</span><div class="n '+(rows.length?'active':'')+'">'+rows.length+'</div></div>'+(rows.join('')||'<p class="empty">尚無標記</p>')+'</div>';
@@ -707,23 +737,24 @@ for(const view of standardViews){
   for(let x=face?30:10;x<(face?134:203);x+=3)siteNames.add(locate(view,x,y));
  }
 }
-$('siteList').innerHTML=[...siteNames].map(s=>'<option value="'+s+'"></option>').join('');
 function openEditor(i){
  editing=i;
  const r=injuries[i]||{kind,site:'',cm:''};
  $('editTitle').textContent=i===null?'手動新增部位':'編輯第 '+(i+1)+' 處傷勢';
  $('selectType').value=r.kind;
- $('site').value=r.site;$('siteEnglish').value=r.english||'';$('siteChinese').value=r.chinese||'';syncSiteTranslation();
+ $('site').value=r.site;$('siteEnglish').value=r.english||'';$('siteChinese').value=r.chinese||'';
  $('cm').value=r.cm;measureToggle();
  $('edit').showModal();$('site').focus();
 }
 function syncSiteTranslation(){
  const site=$('site').value.trim(),extra=$('siteEnglish');
- const missing=!!site&&!siteInEnglish(site);
+ const rom=Number($('selectType').value)===ROM;
+ $('site').setCustomValidity(rom&&site?romError(site,injuries,editing):'');
+ const missing=!rom&&!!site&&!siteInEnglish(site);
  $('siteTranslation').hidden=extra.disabled=!missing;
  extra.required=missing;
  extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請輸入部位的英文名稱。':'');
- const zh=$('siteChinese'),needsChinese=!!site&&!certificateSite(site);
+ const zh=$('siteChinese'),needsChinese=!rom&&!!site&&!certificateSite(site);
  $('certTranslation').hidden=zh.disabled=!needsChinese;
  zh.required=needsChinese;
  zh.setCustomValidity(needsChinese&&!/^[\u3400-\u9fff０-９0-9、（） ]*[\u3400-\u9fff][\u3400-\u9fff０-９0-9、（） ]*$/.test(zh.value)?'請輸入中文部位簡稱。':'');
@@ -732,8 +763,12 @@ $('site').oninput=()=>{$('siteEnglish').value='';$('siteChinese').value='';syncS
 $('siteEnglish').oninput=syncSiteTranslation;
 $('siteChinese').oninput=syncSiteTranslation;
 function measureToggle(){
- $('measure').hidden=Number($('selectType').value)<2;
+ const k=Number($('selectType').value);
+ $('measure').hidden=!hasLength(k);
  $('cm').disabled=$('measure').hidden;
+ $('siteList').innerHTML=[...siteNames].filter(s=>k!==ROM||romParts(s).length).map(s=>'<option value="'+s+'"></option>').join('');
+ $('site').placeholder=k===ROM?'選擇關節，例如右膝部':'輸入或選擇部位';
+ syncSiteTranslation();
 }
 $('selectType').onchange=measureToggle;
 $('manual').onclick=()=>openEditor(null);
@@ -742,10 +777,14 @@ $('editForm').onsubmit=e=>{
  const site=normalizeSite($('site').value);
  if(!site){$('site').value='';$('site').reportValidity();return}
  const k=Number($('selectType').value);
- const changes={site,english:$('siteEnglish').disabled?'':normalizeSite($('siteEnglish').value),chinese:$('siteChinese').disabled?'':$('siteChinese').value.trim(),kind:k,cm:k>=2?$('cm').value:''};
+ const changes={site,english:$('siteEnglish').disabled?'':normalizeSite($('siteEnglish').value),chinese:$('siteChinese').disabled?'':$('siteChinese').value.trim(),kind:k,cm:hasLength(k)?$('cm').value:''};
  remember();
  if(editing===null)injuries.push(changes);
- else Object.assign(injuries[editing],changes);
+ else{
+   const old=injuries[editing];
+   if(k===ROM&&old.site!==site)injuries[editing]=changes;
+   else Object.assign(old,changes);
+ }
  $('edit').close();renderInjuries();
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -928,6 +967,18 @@ function timeInEnglish(value){
 function symptomName(value){
  return value==='ILOC'?value:value==='Vomit'?'vomiting':value.toLowerCase();
 }
+const ROM=4;
+function romParts(site){
+ const parts=siteInEnglish(site).toLowerCase().replace(/^the /,'').split(/ and (?=right |left )/);
+ const joint=/^(?:(?:left|right) )?(?:shoulder|elbow|wrist|hip|knee|ankle|thumb|fingers?|(?:index|middle|ring|little) finger|toes?|(?:great|big|second|third|fourth|fifth|little) toe)$/;
+ return parts.every(part=>joint.test(part))?parts:[];
+}
+function romError(site,wounds,editing=null){
+ const parts=romParts(site);
+ if(!parts.length)return 'ROM 僅限肩、肘、腕、髖、膝、踝及手指、腳趾關節。';
+ if(wounds.some((w,i)=>i!==editing&&w.kind===ROM&&romParts(w.site).some(part=>parts.includes(part))))return '此關節已標記 ROM。';
+ return '';
+}
 function injuryLines(wounds,exam=false){
  const lines=[];
  const ordered=orderedWounds(wounds);
@@ -947,6 +998,12 @@ function injuryLines(wounds,exam=false){
    const entries=[...sites].map(([site,count])=>site+(count>1?' (x'+count+')':''));
    if(entries.length)lines.push(label+' over '+joinEnglish(entries));
  }
+ const joints=new Set();
+ for(const {wound} of ordered)if(wound.kind===ROM){
+   for(const part of romParts(wound.site))joints.add(part);
+ }
+ if(joints.size)lines.push('ROM limited over '+[...joints].sort((a,b)=>siteOrder(a)-siteOrder(b)).join(', '));
+ else if(exam)lines.push('ROM all normal');
  return lines;
 }
 function examText(wounds){
@@ -1133,6 +1190,7 @@ function diagnose(wounds,symptoms,manual=''){
    if(location)item.sites.add(location);
  }
  for(const {wound:w,name} of orderedWounds(wounds)){
+   if(w.kind===ROM)continue;
    if(!name){alerts.add('「'+w.site+'」請手動核對代碼。');continue}
    for(const part of name.split(/ and (?=right |left )/)){
      const generic=part.replace(/^(?:right|left) /,'');
@@ -1188,10 +1246,17 @@ function renderDx({rows,alerts}){
  $('dxNotes').textContent=alerts.join('\n');
  $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
 }
-function sections(dx=currentDx()){return [historyText(),examText(injuries),dxText(dx.rows),certificateText(injuries)]}
+function sections(dx=currentDx()){
+ const history=historyText(),codes=dxText(dx.rows);
+ return [history,history||injuries.length||codes?examText(injuries):'',codes,certificateText(injuries)];
+}
 function combinedText(parts){
  return parts.filter(Boolean).join('\n\n');
 }
+const romNote=document.createElement('p');
+romNote.id='romNote';
+romNote.textContent='未標記 ROM，預設列為正常，請於複製前核對。';
+$('part1').after(romNote);
 function updateOutput(){
  const conflicts=[];
  regions.forEach((region,i)=>{
@@ -1207,6 +1272,7 @@ function updateOutput(){
  $('historyNotice').textContent=warnings.join(' ');
  const dx=currentDx();renderDx(dx);
  const parts=sections(dx);
+ romNote.hidden=!parts[1].endsWith('ROM all normal');
  for(const i of [0,1,3])$('part'+i).textContent=parts[i];
  document.querySelectorAll('[data-copy]').forEach(b=>b.disabled=!parts[Number(b.dataset.copy)]);
  $('copyAll').disabled=!parts.some(Boolean);
