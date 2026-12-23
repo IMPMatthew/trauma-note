@@ -799,7 +799,7 @@ function certificateText(wounds){
    }
    if(entries.length)groups.push(kind>=2?entries.join('、'):[...new Set(entries)].join('、')+label);
  }
- return groups.map(group=>group+'；').join('');
+ return groups.length?groups.join('；')+'。':'';
 }
 const places={
  '浴室':'in the bathroom','廁所':'in the restroom','洗手間':'in the restroom','家裡':'at home','家中':'at home','家':'at home',
