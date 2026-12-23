@@ -316,6 +316,7 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="field"><label for="selectType">傷勢種類</label><select id="selectType"></select></div>
 <div class="field"><label for="site">受傷部位（以病人左右側為準）</label><input id="site" required maxlength="80" placeholder="輸入或選擇部位" list="siteList"><datalist id="siteList"></datalist></div>
 <label class="translation" id="siteTranslation" hidden>自訂部位的英文名稱<input id="siteEnglish" maxlength="100" placeholder="例如 left index finger" disabled></label>
+<label class="translation" id="certTranslation" hidden>診斷書的中文部位簡稱<input id="siteChinese" maxlength="80" placeholder="例如 左小腿" disabled></label>
 <div class="field" id="measure"><label for="cm">傷口長度（公分）</label><input type="number" min="0.000001" step="any" inputmode="decimal" id="cm" placeholder="可稍後填寫"></div>
 <div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">儲存</button></div>
 </form></dialog>
@@ -699,7 +700,7 @@ function openEditor(i){
  const r=injuries[i]||{kind,site:'',cm:''};
  $('editTitle').textContent=i===null?'手動新增部位':'編輯第 '+(i+1)+' 處傷勢';
  $('selectType').value=r.kind;
- $('site').value=r.site;$('siteEnglish').value=r.english||'';syncSiteTranslation();
+ $('site').value=r.site;$('siteEnglish').value=r.english||'';$('siteChinese').value=r.chinese||'';syncSiteTranslation();
  $('cm').value=r.cm;measureToggle();
  $('edit').showModal();$('site').focus();
 }
@@ -709,9 +710,14 @@ function syncSiteTranslation(){
  $('siteTranslation').hidden=extra.disabled=!missing;
  extra.required=missing;
  extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請輸入部位的英文名稱。':'');
+ const zh=$('siteChinese'),needsChinese=!!site&&!certificateSite(site);
+ $('certTranslation').hidden=zh.disabled=!needsChinese;
+ zh.required=needsChinese;
+ zh.setCustomValidity(needsChinese&&!/^[\u3400-\u9fff０-９0-9、（） ]*[\u3400-\u9fff][\u3400-\u9fff０-９0-9、（） ]*$/.test(zh.value)?'請輸入中文部位簡稱。':'');
 }
-$('site').oninput=()=>{$('siteEnglish').value='';syncSiteTranslation()};
+$('site').oninput=()=>{$('siteEnglish').value='';$('siteChinese').value='';syncSiteTranslation()};
 $('siteEnglish').oninput=syncSiteTranslation;
+$('siteChinese').oninput=syncSiteTranslation;
 function measureToggle(){
  $('measure').hidden=Number($('selectType').value)<2;
  $('cm').disabled=$('measure').hidden;
@@ -723,7 +729,7 @@ $('editForm').onsubmit=e=>{
  const site=normalizeSite($('site').value);
  if(!site){$('site').value='';$('site').reportValidity();return}
  const k=Number($('selectType').value);
- const changes={site,english:$('siteEnglish').disabled?'':normalizeSite($('siteEnglish').value),kind:k,cm:k>=2?$('cm').value:''};
+ const changes={site,english:$('siteEnglish').disabled?'':normalizeSite($('siteEnglish').value),chinese:$('siteChinese').disabled?'':$('siteChinese').value.trim(),kind:k,cm:k>=2?$('cm').value:''};
  remember();
  if(editing===null)injuries.push(changes);
  else Object.assign(injuries[editing],changes);
@@ -736,7 +742,7 @@ const regionSites={頭部:/\b(head|scalp|forehead|face|eye|ear|nose|lip|cheek|ja
 function regionConflict(region){
  return !region.checked&&injuries.some(r=>regionSites[region.value].test(siteInEnglish(r.site)||r.english||''));
 }
-const sectionNames=['病史','理學檢查','ICD-10'];
+const sectionNames=['病史','理學檢查','ICD-10','診斷書'];
 $('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
 // Offline English history. Only translate known labels. Preserve custom English wording.
 const anatomy={
@@ -756,6 +762,45 @@ const anatomy={
  '腳踝':'ankle','踝部':'ankle','腳趾':'toes','腳':'foot','足部':'foot',
  '大腳趾':'great toe','第一趾':'great toe','第二趾':'second toe','第三趾':'third toe','第四趾':'fourth toe','第五趾':'fifth toe','小趾':'fifth toe','小腳趾':'fifth toe'
 };
+// Accept the short names used in the certificate when adding a site by hand.
+Object.assign(anatomy,{'膝':'knee','肩':'shoulder','踝':'ankle','腕':'wrist','肘':'elbow','髖':'hip','上背':'upper back','下背':'lower back','前頸':'anterior neck','後頸':'posterior neck','上腹':'upper abdomen','下腹':'lower abdomen'});
+const shortNames=new Map();
+for(const [zh,en] of Object.entries(anatomy))if(!shortNames.has(en))shortNames.set(en,zh);
+for(const [en,zh] of Object.entries({
+ 'vertex of the scalp':'頭皮','superior scalp':'頭皮',forehead:'前額',eyebrow:'眉毛',eyelid:'眼皮',
+ 'anterior neck':'前頸','posterior neck':'後頸',shoulder:'肩','upper back':'上背','lower back':'下背',
+ 'upper abdomen':'上腹','lower abdomen':'下腹',flank:'側腹',hip:'髖',knee:'膝',foot:'腳',
+ 'midline of the buttocks':'臀部中央',buttocks:'臀部',pelvis:'骨盆',groin:'鼠蹊部',
+ 'oral cavity':'口腔',lip:'口唇','abdominal wall':'腹壁',umbilicus:'肚臍','periumbilical region':'臍周',
+ finger:'手指',toe:'腳趾','big toe':'大腳趾','little toe':'第五趾'
+}))shortNames.set(en,zh);
+function certificateSite(site){
+ const raw=normalizeSite(site);
+ const name=siteInEnglish(raw).toLowerCase().replace(/^the /,'');
+ if(!name)return /[\u3400-\u9fff]/.test(raw)&&!/[a-z]/i.test(raw)?raw:'';
+ const parts=name.split(/ and (?=left |right )/).map(part=>{
+   const side=part.match(/^(left|right|central) /)?.[1];
+   const base=shortNames.get(plainPart(part));
+   if(!base)return '';
+   return side==='central'?base+'中央':(side==='left'?'左':side==='right'?'右':'')+base;
+ });
+ return parts.every(Boolean)?parts.join('、'):'';
+}
+function certificateText(wounds){
+ const ordered=orderedWounds(wounds);
+ const groups=[];
+ for(const [kind,label] of [[3,'開放性傷口'],[2,'撕裂傷'],[0,'擦挫傷'],[1,'挫傷']]){
+   const entries=[];
+   for(const {wound} of ordered){
+     if(wound.kind!==kind)continue;
+     const site=wound.chinese||certificateSite(wound.site);
+     if(kind>=2)entries.push(site+label+(Number(wound.cm)>0?wound.cm+'公分':''));
+     else entries.push(...site.split('、'));
+   }
+   if(entries.length)groups.push(kind>=2?entries.join('、'):[...new Set(entries)].join('、')+label);
+ }
+ return groups.map(group=>group+'；').join('');
+}
 const places={
  '浴室':'in the bathroom','廁所':'in the restroom','洗手間':'in the restroom','家裡':'at home','家中':'at home','家':'at home',
  '客廳':'in the living room','房間':'in a room','臥室':'in the bedroom','廚房':'in the kitchen','陽台':'on the balcony',
@@ -1124,9 +1169,9 @@ function renderDx({rows,alerts}){
  $('dxNotes').textContent=alerts.join('\n');
  $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
 }
-function sections(dx=currentDx()){return [historyText(),examText(injuries),dxText(dx.rows)]}
+function sections(dx=currentDx()){return [historyText(),examText(injuries),dxText(dx.rows),certificateText(injuries)]}
 function combinedText(parts){
- return [parts[0],parts[1]&&'Physical examination:\n'+parts[1],parts[2]&&'ICD-10:\n'+parts[2]].filter(Boolean).join('\n\n');
+ return parts.filter(Boolean).join('\n\n');
 }
 function updateOutput(){
  const conflicts=[];
@@ -1143,7 +1188,7 @@ function updateOutput(){
  $('historyNotice').textContent=warnings.join(' ');
  const dx=currentDx();renderDx(dx);
  const parts=sections(dx);
- $('part0').textContent=parts[0];$('part1').textContent=parts[1];
+ for(const i of [0,1,3])$('part'+i).textContent=parts[i];
  document.querySelectorAll('[data-copy]').forEach(b=>b.disabled=!parts[Number(b.dataset.copy)]);
  $('copyAll').disabled=!parts.some(Boolean);
 }
@@ -1157,7 +1202,7 @@ $('diagnoses').onchange=e=>{
  $('copyAll').disabled=!parts.some(Boolean);
 };
 async function copySection(index){
- const invalid=document.querySelector(index===0?'#mechanism :invalid':index===1?'#injuries :invalid':index===2?'#code:invalid':'#mechanism :invalid,#injuries :invalid,#code:invalid');
+ const invalid=document.querySelector(index===0?'#mechanism :invalid':index===1||index===3?'#injuries :invalid':index===2?'#code:invalid':'#mechanism :invalid,#injuries :invalid,#code:invalid');
  if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
  const parts=sections();
  const text=index===-1?combinedText(parts):parts[index];
