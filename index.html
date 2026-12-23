@@ -76,7 +76,10 @@ h3,.field>label,.field>.title-row,.field>span{font-weight:600;font-size:.94rem;d
 .vaccine .line{gap:16px}
 .vaccine label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.94rem}
 .vaccine input{margin:0;accent-color:var(--teal);width:17px;height:17px}
-.history-fields{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 12px;padding-top:14px;border-top:1px solid #e8edf2}
+.history-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px 10px;padding-top:14px;border-top:1px solid #e8edf2}
+.history-fields .none{display:flex;align-items:center;gap:5px;font-size:.94rem}
+.history-fields .none:has(:checked){color:var(--teal)}
+.history-fields input:disabled{background:var(--bg);color:var(--soft);opacity:1}
 .symp:not(.injured) .checks label{cursor:default;color:#788694}
 .symp .checks{margin-top:7px}
 .checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 5px}
@@ -253,8 +256,10 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="history-fields content">
  <label class="slabel" for="allergy">過敏病史</label>
  <input id="allergy" type="text" placeholder="例如 PCN" autocomplete="off" spellcheck="false">
+ <label class="none"><input id="allergyNone" type="checkbox" aria-label="無過敏病史" autocomplete="off">無</label>
  <label class="slabel" for="pastHistory">慢性病</label>
  <input id="pastHistory" type="text" placeholder="例如 HTN" autocomplete="off" spellcheck="false">
+ <label class="none"><input id="pastHistoryNone" type="checkbox" aria-label="無慢性病" autocomplete="off">無</label>
 </div>
 </section>
 </div>
@@ -1207,7 +1212,20 @@ function updateOutput(){
  $('copyAll').disabled=!parts.some(Boolean);
 }
 $('code').oninput=updateOutput;
-$('allergy').oninput=$('pastHistory').oninput=updateOutput;
+const historyFields=['allergy','pastHistory'].map(id=>{
+ const input=$(id),none=$(id+'None');
+ let previous='';
+ input.oninput=updateOutput;
+ none.onchange=()=>{
+   if(none.checked)previous=input.value;
+   input.value=none.checked?'deny':previous;
+   input.disabled=none.checked;
+   updateOutput();
+ };
+ return {reset(){
+   previous='';input.value='';input.disabled=false;none.checked=false;
+ }};
+});
 $('diagnoses').onclick=e=>{
  const button=e.target.closest('button');
  if(!button)return;
@@ -1243,7 +1261,7 @@ function resetCase(){
  details={};chosen=false;active=0;injuries=[];undoStack=[];editing=null;
  $('justNow').checked=false;$('injuryTime').value='';syncTime();
  $('checks').querySelectorAll('input').forEach(el=>el.checked=false);
- $('allergy').value='';$('pastHistory').value='';
+ historyFields.forEach(field=>field.reset());
  regions.forEach(syncRegion);
  excludedCodes.clear();$('manualCode').open=false;$('code').value='';$('editForm').reset();$('copyText').value='';
  $('tip').hidden=true;$('toast').hidden=true;
