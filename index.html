@@ -76,6 +76,7 @@ h3,.field>label,.field>.title-row,.field>span{font-weight:600;font-size:.94rem;d
 .vaccine .line{gap:16px}
 .vaccine label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.94rem}
 .vaccine input{margin:0;accent-color:var(--teal);width:17px;height:17px}
+.history-fields{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 12px;padding-top:14px;border-top:1px solid #e8edf2}
 .symp:not(.injured) .checks label{cursor:default;color:#788694}
 .symp .checks{margin-top:7px}
 .checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 5px}
@@ -157,10 +158,11 @@ figcaption{text-align:center;font-size:.92rem;font-weight:600;letter-spacing:.06
 #historyNotice{margin:12px var(--pad) 0;padding:9px 11px;background:#fff6e9;border-radius:8px;color:#85470a;font-size:.875rem}
 #code{font-size:.9rem;padding:7px 9px}
 #diagnoses{display:grid;gap:8px}
-#diagnoses label{display:flex;align-items:baseline;gap:7px;overflow-wrap:anywhere;line-height:1.45;font-size:.88rem;color:#38546a}
-#diagnoses label input{align-self:flex-start;margin-top:2px}
-#diagnoses b{font:600 .87rem/1.4 ui-monospace,Consolas,monospace;color:var(--teal);margin-right:7px}
-#diagnoses label:has(:not(:checked)[type=checkbox]) span{opacity:.6;text-decoration:line-through}
+.dx-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;overflow-wrap:anywhere;line-height:1.45;font-size:.88rem;color:#38546a}
+.dx-code{font:650 .87rem/1.4 ui-monospace,Consolas,monospace;color:var(--teal);background:var(--wash);border-color:#cae8e4;min-width:9ch;padding:5px 6px;border-radius:6px}
+.dx-code:hover:not(:disabled){background:#d8f4ef;text-decoration:underline}
+.dx-row .remove{width:32px;height:32px}
+#restoreDx{justify-self:start;color:var(--teal);margin-left:-6px}
 #dxNotes{font-size:.83rem;line-height:1.5;color:#885315;background:#fff7e9;padding:8px 10px;border-radius:7px;margin-top:10px;white-space:pre-line}
 #dxCaption{margin:6px 0 9px;font-size:.83rem;color:var(--soft)}
 #manualCode{margin:10px 0 4px;font-size:.86rem;color:var(--soft)}
@@ -247,6 +249,12 @@ main{grid-template-columns:1fr;max-width:620px}
     <label><input type="radio" name="tetanus" value="no" id="tetanus-no" autocomplete="off">無</label>
   </div>
 </div>
+</div>
+<div class="history-fields content">
+ <label class="slabel" for="allergy">過敏病史</label>
+ <input id="allergy" type="text" placeholder="例如 PCN" autocomplete="off" spellcheck="false">
+ <label class="slabel" for="pastHistory">慢性病</label>
+ <input id="pastHistory" type="text" placeholder="例如 HTN" autocomplete="off" spellcheck="false">
 </div>
 </section>
 </div>
@@ -939,8 +947,9 @@ function injuryLines(wounds,exam=false){
 function examText(wounds){
  return injuryLines(wounds,true).join('\n');
 }
-function formatHistory(mechanism,wounds,findings,tetanus,time=''){
- if(!mechanism&&!time&&!wounds.length&&!findings.some(f=>f.injured)&&!tetanus)return '';
+function formatHistory(mechanism,wounds,findings,tetanus,time='',allergy='',pastHistory=''){
+ allergy=allergy.trim();pastHistory=pastHistory.trim();
+ if(!mechanism&&!time&&!wounds.length&&!findings.some(f=>f.injured)&&!tetanus&&!allergy&&!pastHistory)return '';
  const lines=['Chief complaint:'+(mechanism?' '+mechanism:'')+(time&&mechanism?' '+time:'')];
  if(time&&!mechanism)lines.push('Time of injury: '+time.replace(/^at /,''));
  lines.push(...injuryLines(wounds));
@@ -956,7 +965,7 @@ function formatHistory(mechanism,wounds,findings,tetanus,time=''){
    }
  }
  lines.push(...negativeLines);
- lines.push('Tetanus toxoid in recent 5 years:'+(tetanus?' '+tetanus:''),'Allergy:','Past history:');
+ lines.push('Tetanus toxoid in recent 5 years:'+(tetanus?' '+tetanus:''),'Allergy:'+(allergy?' '+allergy:''),'Past history:'+(pastHistory?' '+pastHistory:''));
  return lines.join('\n');
 }
 function historyText(){
@@ -966,7 +975,7 @@ function historyText(){
  }));
  const tetanus=$('tetanus-yes').checked?'Yes':$('tetanus-no').checked?'No':'';
  const time=$('justNow').checked?'just now':timeInEnglish($('injuryTime').value);
- return formatHistory(chosen?mechanismInEnglish(active,details):'',injuries,findings,tetanus,time);
+ return formatHistory(chosen?mechanismInEnglish(active,details):'',injuries,findings,tetanus,time,$('allergy').value,$('pastHistory').value);
 }
 // ICD-10-CM FY 2023, initial encounter. Code order follows kinds (abrasion, contusion, laceration, unspecified open wound).
 // Reference: CDC 2023 code file and Alphabetic Index. No foreign body, nail involvement or cavity penetration modeled.
@@ -1132,7 +1141,7 @@ function diagnose(wounds,symptoms,manual=''){
      if(w.kind!==0&&/thumb|finger|toe/.test(part))alerts.add('指趾傷依未傷及指甲或趾甲列碼。');
      const mask=(flags.get(part)||0)|(w.kind<2?1:2);
      flags.set(part,mask);
-     if(mask===3)alerts.add('同一部位有表淺及開放傷勢，請核對是否需取消表淺傷碼。');
+     if(mask===3)alerts.add('同一部位有表淺及開放傷勢，請核對是否需刪除表淺傷碼。');
      add(row.codes[w.kind],siteOrder(part),dxLabels[w.kind],part);
    }
  }
@@ -1159,12 +1168,17 @@ function currentDx(){
  return diagnose(injuries,symptoms,$('code').value);
 }
 function dxText(rows){
- return rows.filter(r=>!excludedCodes.has(r.code)).map(r=>r.code+(r.label?'  '+r.label:'')).join('\n');
+ return rows.filter(r=>!excludedCodes.has(r.code)).map(r=>r.code).join('\n');
 }
 function renderDx({rows,alerts}){
  for(const code of excludedCodes)if(!rows.some(r=>r.code===code))excludedCodes.delete(code);
- $('diagnoses').innerHTML=rows.map(({code,label})=>'<label><input type="checkbox" autocomplete="off" value="'+code+'" '+(excludedCodes.has(code)?'':'checked')+'><span><b>'+code+'</b>'+escapeHTML(label)+'</span></label>').join('');
- $('dxCaption').textContent=rows.length?'2023 ICD-10-CM 初期照護候選碼，僅複製勾選項目。':'依傷勢、頭暈及嘔吐自動列碼';
+ const visible=rows.filter(r=>!excludedCodes.has(r.code));
+ const last=[...excludedCodes].pop();
+ $('diagnoses').innerHTML=visible.map(({code,label})=>
+   '<div class="dx-row"><button class="dx-code" data-dx-copy="'+code+'" aria-label="複製 '+code+'" title="複製 '+code+'">'+code+'</button>'+
+   '<span>'+escapeHTML(label)+'</span><button class="clean remove" data-dx-delete="'+code+'" aria-label="刪除 '+code+'" title="刪除 '+code+'">'+icon('x')+'</button></div>'
+ ).join('')+(last?'<button class="clean" id="restoreDx" data-dx-restore="'+last+'">'+icon('undo')+'復原刪除 '+last+'</button>':'');
+ $('dxCaption').textContent=visible.length?'2023 ICD-10-CM 初期照護候選碼。點選代碼可單獨複製。':last?'已刪除全部診斷碼。':'依傷勢、頭暈及嘔吐自動列碼';
  $('dxNotes').hidden=!alerts.length;
  $('dxNotes').textContent=alerts.join('\n');
  $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
@@ -1193,19 +1207,24 @@ function updateOutput(){
  $('copyAll').disabled=!parts.some(Boolean);
 }
 $('code').oninput=updateOutput;
-$('diagnoses').onchange=e=>{
- const box=e.target;
- if(box.checked)excludedCodes.delete(box.value);
- else excludedCodes.add(box.value);
- const parts=sections();
- document.querySelector('[data-copy="2"]').disabled=!parts[2];
- $('copyAll').disabled=!parts.some(Boolean);
+$('allergy').oninput=$('pastHistory').oninput=updateOutput;
+$('diagnoses').onclick=e=>{
+ const button=e.target.closest('button');
+ if(!button)return;
+ const {dxCopy,dxDelete,dxRestore}=button.dataset;
+ if(dxCopy)return copyTextValue(dxCopy,dxCopy);
+ if(dxDelete)excludedCodes.add(dxDelete);
+ if(dxRestore)excludedCodes.delete(dxRestore);
+ updateOutput();
 };
 async function copySection(index){
  const invalid=document.querySelector(index===0?'#mechanism :invalid':index===1||index===3?'#injuries :invalid':index===2?'#code:invalid':'#mechanism :invalid,#injuries :invalid,#code:invalid');
  if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
  const parts=sections();
  const text=index===-1?combinedText(parts):parts[index];
+ return copyTextValue(text,index===-1?'病歷':sectionNames[index]);
+}
+async function copyTextValue(text,label){
  if(!text)return;
  let ok=false;
  try{await navigator.clipboard.writeText(text);ok=true}catch{}
@@ -1214,7 +1233,7 @@ async function copySection(index){
    try{ok=document.execCommand('copy')}catch{}
    if(ok)$('fallback').close();
  }
- if(ok)toast('已複製'+(index===-1?'病歷':sectionNames[index]));
+ if(ok)toast('已複製'+label);
 }
 $('fallback').onclose=()=>$('copyText').value='';
 $('outputs').onclick=e=>{const b=e.target.closest('[data-copy]');if(b)copySection(Number(b.dataset.copy))};
@@ -1224,6 +1243,7 @@ function resetCase(){
  details={};chosen=false;active=0;injuries=[];undoStack=[];editing=null;
  $('justNow').checked=false;$('injuryTime').value='';syncTime();
  $('checks').querySelectorAll('input').forEach(el=>el.checked=false);
+ $('allergy').value='';$('pastHistory').value='';
  regions.forEach(syncRegion);
  excludedCodes.clear();$('manualCode').open=false;$('code').value='';$('editForm').reset();$('copyText').value='';
  $('tip').hidden=true;$('toast').hidden=true;
