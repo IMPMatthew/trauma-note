@@ -104,7 +104,8 @@ input[type=checkbox]{flex:none;width:17px;height:17px;padding:0;margin:0;accent-
 [data-kind="4"]{--c:#079588;--text:#00746a;--pale:#e5f8f5}
 .rom-target{display:none;cursor:pointer;stroke:var(--teal);stroke-width:1.6;fill:#88e3d5;fill-opacity:.55}
 .rom-mode .rom-target{display:inline}
-.rom-mode .rom-target:hover{fill-opacity:1;stroke-width:2.5}
+.rom-target.joint-hover{fill:#35c6b4;fill-opacity:1;stroke-width:2.5}
+.site-preview{fill:#35c6b4;fill-opacity:.58;pointer-events:none}
 .rom-mode #detailMaps .skin[data-rom]{fill:#bfece5;stroke:var(--teal);cursor:pointer}
 .rom-mode #detailMaps .skin[data-rom]:hover{fill:#86dcd1}
 .rom-mode #detailMaps .skin:not([data-rom]),.rom-mode #standardMaps .faces .skin{cursor:not-allowed}
@@ -594,6 +595,7 @@ $('checks').onchange=e=>{
  updateOutput();
 };
 function chooseType(k){
+ clearPreview();
  kind=k;
  $('board').classList.toggle('rom-mode',k===ROM);
  $('mapHint').textContent=k===ROM?'點選活動受限的關節，指趾請用放大圖':'選擇傷勢後，點選圖上的受傷部位';
@@ -614,22 +616,63 @@ for(const view of ['front','back']){
  const marks=$(view).querySelector('.marks');
  for(const [joint,cx,cy] of spots)for(const side of ['左','右']){
    const x=(view==='front')===(side==='右')?cx:210-cx;
-   marks.insertAdjacentHTML('beforebegin','<circle class="rom-target" data-site="'+side+joint+'" cx="'+x+'" cy="'+cy+'" r="12"/>');
+   marks.insertAdjacentHTML('beforebegin','<circle class="rom-target" data-site="'+side+joint+'" cx="'+x+'" cy="'+cy+'" r="16"/>');
  }
 }
 for(const view of detailViews)for(const area of $(view).querySelectorAll('[data-site]')){
  if(!/手$|足部$/.test(area.dataset.site))area.dataset.rom='';
+}
+// locate() uses integer boundaries. Merge adjacent unit cells into horizontal
+// runs once per view, in the skin's local coordinates (rightFace is mirrored).
+function previewPaths(view){
+ const face=view.endsWith('Face'), width=face?160:210, height=face?150:460;
+ const paths=new Map();
+ for(let y=0;y<height;y++){
+   let start=0, site;
+   for(let x=0;x<=width;x++){
+     const next=x===width?null:locate(view,view==='rightFace'?159.5-x:x+.5,y+.5);
+     if(next===site)continue;
+     if(site)paths.set(site,(paths.get(site)||'')+'M'+start+' '+y+'H'+x+'v1H'+start+'Z');
+     start=x;site=next;
+   }
+ }
+ return paths;
+}
+const previews=new Map();
+function previewSite(view,skin,site){
+ let preview=previews.get(view);
+ if(!preview){
+   const id='outline-'+view;
+   skin.ownerSVGElement.querySelector('defs').insertAdjacentHTML('beforeend',
+     '<clipPath id="'+id+'"><path d="'+skin.getAttribute('d')+'"/></clipPath>');
+   skin.insertAdjacentHTML('afterend','<path class="site-preview" clip-path="url(#'+id+')"/>');
+   preview={layer:skin.nextElementSibling,paths:previewPaths(view)};
+   previews.set(view,preview);
+ }
+ if(preview.site===site)return;
+ preview.site=site;
+ preview.layer.setAttribute('d',preview.paths.get(site)||'');
+}
+function clearPreview(){
+ $('tip').hidden=true;
+ document.querySelectorAll('.rom-target.joint-hover').forEach(el=>el.classList.remove('joint-hover'));
+ for(const preview of previews.values()){
+   preview.site=null;
+   preview.layer.removeAttribute('d');
+ }
 }
 for(const view of views)for(const skin of $(view).querySelectorAll('.skin,.rom-target')){
  skin.onpointermove=e=>{
    if(e.pointerType==='touch')return;
    const tip=$('tip');
    const site=getPoint(view,e).site;
+   if(skin.classList.contains('rom-target'))skin.classList.add('joint-hover');
+   else if(!skin.dataset.site)previewSite(view,skin,site);
    tip.textContent=kind===ROM&&!romParts(site).length?'ROM 僅限關節':site;tip.hidden=false;
    tip.style.left=Math.min(innerWidth-tip.offsetWidth-4,e.clientX+14)+'px';
    tip.style.top=Math.max(5,e.clientY-39)+'px';
  };
- skin.onpointerleave=()=> $('tip').hidden=true;
+ skin.onpointerleave=skin.onpointercancel=clearPreview;
  skin.onclick=e=>{
    $('tip').hidden=true;
    const point=getPoint(view,e);
@@ -652,6 +695,7 @@ $('undo').onclick=()=>{if(undoStack.length){injuries=undoStack.pop();renderInjur
 const zoomButtons=document.querySelectorAll('.faceZoom');
 const viewLabels={leftFace:'左側臉',rightFace:'右側臉',rightHand:'右手',leftHand:'左手',rightFoot:'右腳',leftFoot:'左腳'};
 function zoomPair(selected='',pair=null){
+ clearPreview();
  for(const button of zoomButtons){
    if(pair&&button.parentElement!==pair)continue;
    const id=button.getAttribute('aria-controls'),label=viewLabels[id];
@@ -669,6 +713,7 @@ for(const button of zoomButtons)button.onclick=()=>{
  drawMarks();
 };
 function switchMaps(detailed){
+ clearPreview();
  $('standardMaps').hidden=detailed;
  $('detailMaps').hidden=!detailed;
  $('detailToggle').setAttribute('aria-expanded',String(detailed));
