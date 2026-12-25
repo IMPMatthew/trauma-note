@@ -904,7 +904,7 @@ function mechanismInChinese(mode,d){
  if(mode===0){
    const patient=(d.vehicle||'')+(d.vehicle==='行人'?'':d.role||'');
    const solo=d.other==='自摔'||d.other==='自撞';
-   return ['車禍',patient,d.other&&!solo?'對方'+d.other:d.other].filter(Boolean).join('，');
+   return ['車禍',patient,d.other&&!solo?'對方為'+d.other:d.other].filter(Boolean).join('，');
  }
  if(mode===1)return Number(d.height)>0?'自'+d.height+(d.unit||'公尺')+'墜落':'墜落';
  if(mode===2){
@@ -922,8 +922,9 @@ const headSymptomNames={
  'ILOC':'意識喪失','Vomit':'嘔吐','Dizziness':'頭暈',
  'Limb weakness':'肢體無力','Slurred speech':'言語不清','Facial palsy':'顏面神經麻痺'
 };
-function triageText(mechanism,certificate,symptoms){
- const injuriesText=[mechanism,certificate.replace(/。$/,'')].filter(Boolean).join('，');
+function triageText(mechanism,certificate,symptoms,time=''){
+ const when=time&&!mechanism?time+'受傷':time;
+ const injuriesText=[when,mechanism,certificate.replace(/。$/,'')].filter(Boolean).join('，');
  const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
  return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
 }
@@ -1258,8 +1259,11 @@ function manualOrder(code){
 }
 const dxLabels=['Abrasion','Contusion','Laceration','Open wound'];
 const excludedCodes=new Set();
+// Match the anatomical site, not the diagram: the face views also contain scalp and neck.
+const facialSite=/\b(?:face|facial|forehead|temple|temporal region|ear|auricle|eyebrow|eyelid|eye|periorbital|nose|nasal|cheek|zygomatic|lip|lips|oral cavity|mouth|chin|jaw|mandible|maxilla)\b/;
 function diagnose(wounds,symptoms,manual='',headChecked=false){
  const groups=new Map(),alerts=new Set(),flags=new Map();
+ let hasFacialInjury=false;
  function add(code,rank,label,location){
    if(!groups.has(code))groups.set(code,{code,rank,label,sites:new Set()});
    const item=groups.get(code);
@@ -1269,6 +1273,7 @@ function diagnose(wounds,symptoms,manual='',headChecked=false){
  for(const {wound:w,name} of orderedWounds(wounds)){
    if(w.kind===ROM)continue;
    if(!name){alerts.add('「'+w.site+'」請手動核對代碼。');continue}
+   if(facialSite.test(name))hasFacialInjury=true;
    for(const part of name.split(/ and (?=right |left )/)){
      const generic=part.replace(/^(?:right|left) /,'');
      const row=dxSites.get(part)||dxSites.get(generic);
@@ -1288,10 +1293,11 @@ function diagnose(wounds,symptoms,manual='',headChecked=false){
  const rows=[...groups.values()].map(item=>({code:item.code,rank:item.rank,label:item.label+' of '+joinEnglish([...item.sites].sort((a,b)=>siteOrder(a)-siteOrder(b)))}));
  const seen=new Set(groups.keys());
  const headCode=dxSites.get('head').codes[1];
- if(headChecked&&!seen.has(headCode)){
+ if((headChecked||hasFacialInjury)&&!seen.has(headCode)){
    rows.push({code:headCode,rank:siteOrder('head'),label:'Head contusion'});
    seen.add(headCode);
-   if(!excludedCodes.has(headCode))alerts.add('已依「頭部」勾選帶入頭部挫傷候選碼，請核對是否有挫傷及更明確的部位。');
+   const source=headChecked?'「頭部」勾選':'臉部傷勢';
+   if(!excludedCodes.has(headCode))alerts.add('已依'+source+'帶入頭部挫傷候選碼，請核對是否有挫傷及更明確的部位。');
  }
  const tail=[];
  if(symptoms.includes('Dizziness'))tail.push({code:'R42',label:'Dizziness'});
@@ -1331,7 +1337,8 @@ function renderDx({rows,alerts}){
 function sections(dx=currentDx()){
  const history=historyText(),codes=dxText(dx.rows);
  const certificate=certificateText(injuries,regions[0].checked);
- const triage=triageText(chosen?mechanismInChinese(active,details):'',certificate,selectedSymptoms(0));
+ const time=$('justNow').checked?'剛剛':$('injuryTime').value.trim();
+ const triage=triageText(chosen?mechanismInChinese(active,details):'',certificate,selectedSymptoms(0),time);
  return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,triage];
 }
 function combinedText(parts){
@@ -1387,7 +1394,7 @@ $('diagnoses').onclick=e=>{
  updateOutput();
 };
 async function copySection(index){
- const checks=['#mechanism :invalid','#injuries :invalid','#code:invalid','#injuries :invalid','#height:invalid,#injuries :invalid'];
+ const checks=['#mechanism :invalid','#injuries :invalid','#code:invalid','#injuries :invalid','#injuryTime:invalid,#height:invalid,#injuries :invalid'];
  const invalid=document.querySelector(checks[index]||'#mechanism :invalid,#injuries :invalid,#code:invalid');
  if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
  const parts=sections();
