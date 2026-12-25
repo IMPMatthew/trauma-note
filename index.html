@@ -1226,7 +1226,7 @@ function manualOrder(code){
 }
 const dxLabels=['Abrasion','Contusion','Laceration','Open wound'];
 const excludedCodes=new Set();
-function diagnose(wounds,symptoms,manual=''){
+function diagnose(wounds,symptoms,manual='',headChecked=false){
  const groups=new Map(),alerts=new Set(),flags=new Map();
  function add(code,rank,label,location){
    if(!groups.has(code))groups.set(code,{code,rank,label,sites:new Set()});
@@ -1255,6 +1255,12 @@ function diagnose(wounds,symptoms,manual=''){
  }
  const rows=[...groups.values()].map(item=>({code:item.code,rank:item.rank,label:item.label+' of '+joinEnglish([...item.sites].sort((a,b)=>siteOrder(a)-siteOrder(b)))}));
  const seen=new Set(groups.keys());
+ const headCode=dxSites.get('head').codes[1];
+ if(headChecked&&!seen.has(headCode)){
+   rows.push({code:headCode,rank:siteOrder('head'),label:'Head contusion'});
+   seen.add(headCode);
+   if(!excludedCodes.has(headCode))alerts.add('已依「頭部」勾選帶入頭部挫傷候選碼，請核對是否有挫傷及更明確的部位。');
+ }
  const tail=[];
  if(symptoms.includes('Dizziness'))tail.push({code:'R42',label:'Dizziness'});
  if(symptoms.includes('Vomit'))tail.push({code:'R1110',label:'Vomiting, unspecified'});
@@ -1273,7 +1279,7 @@ function diagnose(wounds,symptoms,manual=''){
 }
 function currentDx(){
  const symptoms=[...$('symptoms-0').querySelectorAll('input:enabled:checked')].map(box=>box.value);
- return diagnose(injuries,symptoms,$('code').value);
+ return diagnose(injuries,symptoms,$('code').value,regions[0].checked);
 }
 function dxText(rows){
  return rows.filter(r=>!excludedCodes.has(r.code)).map(r=>r.code).join('\n');
@@ -1286,7 +1292,7 @@ function renderDx({rows,alerts}){
    '<div class="dx-row"><button class="dx-code" data-dx-copy="'+code+'" aria-label="複製 '+code+'" title="複製 '+code+'">'+code+'</button>'+
    '<span>'+escapeHTML(label)+'</span><button class="clean remove" data-dx-delete="'+code+'" aria-label="刪除 '+code+'" title="刪除 '+code+'">'+icon('x')+'</button></div>'
  ).join('')+(last?'<button class="clean" id="restoreDx" data-dx-restore="'+last+'">'+icon('undo')+'復原刪除 '+last+'</button>':'');
- $('dxCaption').textContent=visible.length?'2023 ICD-10-CM 初期照護候選碼。點選代碼可單獨複製。':last?'已刪除全部診斷碼。':'依傷勢、頭暈及嘔吐自動列碼';
+ $('dxCaption').textContent=visible.length?'2023 ICD-10-CM 初期照護候選碼。點選代碼可單獨複製。':last?'已刪除全部診斷碼。':'依傷勢、頭部受傷、頭暈及嘔吐自動列碼';
  $('dxNotes').hidden=!alerts.length;
  $('dxNotes').textContent=alerts.join('\n');
  $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
