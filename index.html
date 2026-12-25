@@ -839,8 +839,9 @@ const regionSites={頭部:/\b(head|scalp|forehead|face|eye|ear|nose|lip|cheek|ja
 function regionConflict(region){
  return !region.checked&&injuries.some(r=>regionSites[region.value].test(siteInEnglish(r.site)||r.english||''));
 }
-const sectionNames=['病史','理學檢查','ICD-10','診斷書'];
-$('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
+const sectionNames=['病史','理學檢查','ICD-10','診斷書','檢傷內容'];
+$('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':i===4?'尚未記錄機轉、傷勢或頭部症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
+$('part4').insertAdjacentHTML('afterend','<p class="micro">請單獨複製檢傷內容。右上角「複製病歷」不含此段。</p>');
 // Offline English history. Only translate known labels. Preserve custom English wording.
 const anatomy={
  '頭頂':'vertex of the scalp','側頭頂':'superior scalp','頭部':'head','頭皮':'scalp',
@@ -883,8 +884,9 @@ function certificateSite(site){
  });
  return parts.every(Boolean)?parts.join('、'):'';
 }
-function certificateText(wounds){
- const ordered=orderedWounds(wounds);
+function certificateText(wounds,headChecked=false){
+ // Only the two Chinese drafts include this inferred entry. Keep the markers and English exam intact.
+ const ordered=orderedWounds(headChecked?[...wounds,{site:'頭部',kind:1}]:wounds);
  const groups=[];
  for(const [kind,label] of [[3,'開放性傷口'],[2,'撕裂傷'],[0,'擦挫傷'],[1,'挫傷']]){
    const entries=[];
@@ -897,6 +899,33 @@ function certificateText(wounds){
    if(entries.length)groups.push(kind>=2?entries.join('、'):[...new Set(entries)].join('、')+label);
  }
  return groups.length?groups.join('；')+'。':'';
+}
+function mechanismInChinese(mode,d){
+ if(mode===0){
+   const patient=(d.vehicle||'')+(d.vehicle==='行人'?'':d.role||'');
+   const solo=d.other==='自摔'||d.other==='自撞';
+   return ['車禍',patient,d.other&&!solo?'對方'+d.other:d.other].filter(Boolean).join('，');
+ }
+ if(mode===1)return Number(d.height)>0?'自'+d.height+(d.unit||'公尺')+'墜落':'墜落';
+ if(mode===2){
+   const place=[...new Set([d.special?.trim(),d.place].filter(Boolean))].join('');
+   return place+'跌倒';
+ }
+ if(mode===3){
+   const attacker=d.attacker?.trim()||'';
+   const weapon=d.weapon&&d.weapon!=='徒手'?'持'+d.weapon:d.weapon||'';
+   return attacker||weapon?'遭'+attacker+weapon+'攻擊':'被打';
+ }
+ return '';
+}
+const headSymptomNames={
+ 'ILOC':'意識喪失','Vomit':'嘔吐','Dizziness':'頭暈',
+ 'Limb weakness':'肢體無力','Slurred speech':'言語不清','Facial palsy':'顏面神經麻痺'
+};
+function triageText(mechanism,certificate,symptoms){
+ const injuriesText=[mechanism,certificate.replace(/。$/,'')].filter(Boolean).join('，');
+ const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
+ return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
 }
 const places={
  '浴室':'in the bathroom','廁所':'in the restroom','洗手間':'in the restroom','家裡':'at home','家中':'at home','家':'at home',
@@ -1075,10 +1104,13 @@ function formatHistory(mechanism,wounds,findings,tetanus,time='',allergy='',past
  lines.push('Tetanus toxoid in recent 5 years:'+(tetanus?' '+tetanus:''),'Allergy:'+(allergy?' '+allergy:''),'Past history:'+(pastHistory?' '+pastHistory:''));
  return lines.join('\n');
 }
+function selectedSymptoms(i){
+ return [...$('symptoms-'+i).querySelectorAll('input:enabled:checked')].map(box=>box.value);
+}
 function historyText(){
  const findings=regions.map((r,i)=>({
    region:['head','chest','abdominal'][i],injured:r.checked,
-   symptoms:[...$('symptoms-'+i).querySelectorAll('input:enabled:checked')].map(box=>box.value)
+   symptoms:selectedSymptoms(i)
  }));
  const tetanus=$('tetanus-yes').checked?'Yes':$('tetanus-no').checked?'No':'';
  const time=$('justNow').checked?'just now':timeInEnglish($('injuryTime').value);
@@ -1278,8 +1310,7 @@ function diagnose(wounds,symptoms,manual='',headChecked=false){
  return {rows,alerts:[...alerts]};
 }
 function currentDx(){
- const symptoms=[...$('symptoms-0').querySelectorAll('input:enabled:checked')].map(box=>box.value);
- return diagnose(injuries,symptoms,$('code').value,regions[0].checked);
+ return diagnose(injuries,selectedSymptoms(0),$('code').value,regions[0].checked);
 }
 function dxText(rows){
  return rows.filter(r=>!excludedCodes.has(r.code)).map(r=>r.code).join('\n');
@@ -1299,10 +1330,13 @@ function renderDx({rows,alerts}){
 }
 function sections(dx=currentDx()){
  const history=historyText(),codes=dxText(dx.rows);
- return [history,history||injuries.length||codes?examText(injuries):'',codes,certificateText(injuries)];
+ const certificate=certificateText(injuries,regions[0].checked);
+ const triage=triageText(chosen?mechanismInChinese(active,details):'',certificate,selectedSymptoms(0));
+ return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,triage];
 }
 function combinedText(parts){
- return parts.filter(Boolean).join('\n\n');
+ // Nursing triage is copied separately from the physician's four sections.
+ return parts.slice(0,4).filter(Boolean).join('\n\n');
 }
 const romNote=document.createElement('p');
 romNote.id='romNote';
@@ -1324,9 +1358,9 @@ function updateOutput(){
  const dx=currentDx();renderDx(dx);
  const parts=sections(dx);
  romNote.hidden=!parts[1].endsWith('ROM all normal');
- for(const i of [0,1,3])$('part'+i).textContent=parts[i];
+ for(const i of [0,1,3,4])$('part'+i).textContent=parts[i];
  document.querySelectorAll('[data-copy]').forEach(b=>b.disabled=!parts[Number(b.dataset.copy)]);
- $('copyAll').disabled=!parts.some(Boolean);
+ $('copyAll').disabled=!combinedText(parts);
 }
 $('code').oninput=updateOutput;
 const historyFields=['allergy','pastHistory'].map(id=>{
@@ -1353,7 +1387,8 @@ $('diagnoses').onclick=e=>{
  updateOutput();
 };
 async function copySection(index){
- const invalid=document.querySelector(index===0?'#mechanism :invalid':index===1||index===3?'#injuries :invalid':index===2?'#code:invalid':'#mechanism :invalid,#injuries :invalid,#code:invalid');
+ const checks=['#mechanism :invalid','#injuries :invalid','#code:invalid','#injuries :invalid','#height:invalid,#injuries :invalid'];
+ const invalid=document.querySelector(checks[index]||'#mechanism :invalid,#injuries :invalid,#code:invalid');
  if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
  const parts=sections();
  const text=index===-1?combinedText(parts):parts[index];

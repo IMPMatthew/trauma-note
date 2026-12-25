@@ -1,6 +1,6 @@
 # 外傷病歷助手
 
-以繁體中文介面記錄模擬外傷案例，產生英文病史、理學檢查、ICD-10 代碼與中文診斷證明草稿。**僅供測試**，請勿輸入可識別病人的資訊。所有輸出均須由醫療專業人員核對。
+以繁體中文介面記錄模擬外傷案例，產生英文病史、理學檢查、ICD-10 代碼、中文診斷證明及檢傷內容草稿。「複製病歷」包含前四項，檢傷內容請單獨複製。**僅供測試**，請勿輸入可識別病人的資訊。所有輸出均須由醫療專業人員核對。
 
 ## 在新裝置開始
 
@@ -55,7 +55,7 @@ git log -1 --oneline
 | 機轉與症狀 | drawFields、syncTime、syncRegion | 動態欄位、時間、部位與症狀連動 |
 | 傷勢標記 | bodyMap、faceMap、digitMap、locate | 身體與局部圖、點位辨識 |
 | 傷勢清單 | openEditor、renderInjuries、romParts | 編輯傷勢與關節活動度（ROM） |
-| 草稿 | historyText、examText、diagnose、certificateText | 各段文字與代碼 |
+| 草稿 | historyText、examText、diagnose、certificateText、mechanismInChinese、triageText | 各段文字與代碼 |
 | 輸出與清除 | sections、updateOutput、copyTextValue、resetCase | 更新預覽、複製及重設 |
 
 ## 手動回歸測試
@@ -65,6 +65,8 @@ git log -1 --oneline
 | 操作 | 預期結果 |
 | --- | --- |
 | 選擇機轉、時間及部位，再勾選症狀 | 欄位隨選項變化，病史反映輸入 |
+| 勾選頭部、ILOC、Dizziness，新增左膝挫傷及頭部挫傷 | 診斷書顯示「頭部、左膝挫傷。」一次。檢傷內容在傷勢前加入中文機轉，後面只列「意識喪失、頭暈。」 |
+| 分別複製檢傷內容與病歷，再取消勾選頭部 | 檢傷文字只出現在單獨複製的內容。取消後頭部症狀清除，手動標記的頭部挫傷仍保留 |
 | 分別切換過敏史及過去病史的否認選項 | 兩者互不影響 |
 | 滑過正背面、左右側臉，再點擊或移出 | 整區變色，點擊部位與提示相符，移出後還原 |
 | 在 ROM 模式點選正背面各關節圓圈靠近邊緣處 | 標記對應側別及關節 |
