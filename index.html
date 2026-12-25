@@ -922,10 +922,16 @@ const headSymptomNames={
  'ILOC':'意識喪失','Vomit':'嘔吐','Dizziness':'頭暈',
  'Limb weakness':'肢體無力','Slurred speech':'言語不清','Facial palsy':'顏面神經麻痺'
 };
-function triageText(mechanism,certificate,symptoms,time=''){
+function certificateWithSymptoms(injuryText,symptoms){
+ const selected=['Dizziness','Vomit'].filter(value=>symptoms.includes(value));
+ if(!selected.length)return injuryText;
+ const symptomText=selected.map(value=>headSymptomNames[value]).join('、');
+ return [injuryText.replace(/。$/,''),symptomText].filter(Boolean).join('；')+'。';
+}
+function triageText(mechanism,injuryText,symptoms,time=''){
  const when=time&&!mechanism?time+'受傷':time;
  const event=time&&/^車禍(?:，|$)/.test(mechanism)?time+'發生'+mechanism:[when,mechanism].filter(Boolean).join('，');
- const injuriesText=[event,certificate.replace(/。$/,'')].filter(Boolean).join('，');
+ const injuriesText=[event,injuryText.replace(/。$/,'')].filter(Boolean).join('，');
  const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
  return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
 }
@@ -1348,9 +1354,11 @@ function renderDx({rows,alerts}){
 }
 function sections(dx=currentDx()){
  const history=historyText(),codes=dxText(dx.rows);
- const certificate=certificateText(injuries,regions[0].checked);
+ const injuryText=certificateText(injuries,regions[0].checked);
+ const symptoms=selectedSymptoms(0);
+ const certificate=certificateWithSymptoms(injuryText,symptoms);
  const time=$('justNow').checked?'剛剛':$('injuryTime').value.trim();
- const triage=triageText(chosen?mechanismInChinese(active,details):'',certificate,selectedSymptoms(0),time);
+ const triage=triageText(chosen?mechanismInChinese(active,details):'',injuryText,symptoms,time);
  return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,triage];
 }
 function combinedText(parts){

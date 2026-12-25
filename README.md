@@ -55,7 +55,7 @@ git log -1 --oneline
 | 機轉與症狀 | drawFields、syncTime、syncRegion | 動態欄位、時間、部位與症狀連動 |
 | 傷勢標記 | bodyMap、faceMap、digitMap、locate | 身體與局部圖、點位辨識 |
 | 傷勢清單 | openEditor、renderInjuries、romParts | 編輯傷勢與關節活動度（ROM） |
-| 草稿 | historyText、examText、diagnose、certificateText、mechanismInChinese、triageText | 各段文字與代碼 |
+| 草稿 | historyText、examText、diagnose、certificateText、certificateWithSymptoms、mechanismInChinese、triageText | 各段文字與代碼 |
 | 輸出與清除 | sections、updateOutput、copyTextValue、resetCase | 更新預覽、複製及重設 |
 
 ## 手動回歸測試
@@ -68,7 +68,8 @@ git log -1 --oneline
 | 只記錄左臉頰挫傷，再複製 ICD-10 與病歷 | 清單和兩種複製結果只有 S0093XA 一碼，中文傷勢仍為左臉頰挫傷。清空後單獨補入 S0083XA 則保留該碼 |
 | 選擇機車駕駛、對方機車，輸入 14:30 並標記左臉頰擦傷，頭部不勾選 | 檢傷顯示「14:30發生車禍，機車駕駛，對方為機車，左臉頰擦挫傷。」僅 ICD-10 額外列出 S0093XA，其他草稿不自行加入頭部挫傷 |
 | 輸入今天早上，再勾選剛剛。切換為自摔或自撞，刪除最後一處臉部傷勢 | 檢傷先顯示「今天早上發生車禍」，再顯示「剛剛發生車禍」。自摔及自撞不加「對方為」。沒有其他來源時，頭部挫傷候選碼消失 |
-| 勾選頭部、ILOC、Dizziness，新增左膝挫傷及頭部挫傷 | 診斷書顯示「頭部、左膝挫傷。」一次。檢傷內容在傷勢前加入中文機轉，後面只列「意識喪失、頭暈。」 |
+| 勾選頭部、ILOC、Dizziness，新增左膝挫傷及頭部挫傷 | 診斷書顯示「頭部、左膝挫傷；頭暈。」檢傷內容在傷勢後列「意識喪失、頭暈。」 |
+| 再勾選 Vomit，分別複製診斷書和病歷，接著取消 Dizziness 及 Vomit | 兩種複製的診斷書均以「頭暈、嘔吐。」結尾。取消後只剩傷勢，檢傷仍列意識喪失 |
 | 分別複製檢傷內容與病歷，再取消勾選頭部 | 檢傷文字只出現在單獨複製的內容。取消後頭部症狀清除，手動標記的頭部挫傷仍保留 |
 | 分別切換過敏史及過去病史的否認選項 | 兩者互不影響 |
 | 滑過正背面、左右側臉，再點擊或移出 | 整區變色，點擊部位與提示相符，移出後還原 |
