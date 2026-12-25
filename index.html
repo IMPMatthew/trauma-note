@@ -246,7 +246,7 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="line"><label class="slabel" for="injuryTime">受傷時間</label>
 <label class="slabel"><input type="checkbox" id="justNow" autocomplete="off">剛剛</label>
 <input type="text" id="injuryTime" autocomplete="off" maxlength="50" aria-describedby="timeError" placeholder="14:30 或 30 分鐘前"></div>
-<p id="timeError" hidden>請輸入時間（如 14:30、今天早上、30 分鐘前）或英文時間。</p>
+<p id="timeError" hidden>請確認受傷日期或時間，例如昨天晚上、三天前或 14:30。</p>
 </div>
 <div class="fields" id="fields"></div>
 </div>
@@ -929,8 +929,12 @@ function certificateWithSymptoms(injuryText,symptoms){
  return [injuryText.replace(/。$/,''),symptomText].filter(Boolean).join('；')+'。';
 }
 function triageText(mechanism,injuryText,symptoms,time=''){
- const when=time&&!mechanism?time+'受傷':time;
- const event=time&&/^車禍(?:，|$)/.test(mechanism)?time+'發生'+mechanism:[when,mechanism].filter(Boolean).join('，');
+ let event=mechanism;
+ if(time){
+   if(/^車禍(?:，|$)/.test(mechanism))event='發生'+mechanism;
+   else if(mechanism.endsWith('跌倒')&&mechanism!=='跌倒'&&!/^[在於]/.test(mechanism))event='在'+mechanism;
+   event=time+(event||'受傷');
+ }
  const injuriesText=[event,injuryText.replace(/。$/,'')].filter(Boolean).join('，');
  const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
  return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
@@ -1036,9 +1040,10 @@ function timeInEnglish(value){
    const part=period==='下午'?'afternoon':period==='晚上'?'evening':'morning';
    return (today?'this ':'yesterday ')+part;
  }
- const elapsed=t.match(/^(約)?(\d+(?:\.\d+)?)(分鐘?|小時|天|秒鐘?)前$/);
+ const elapsed=t.match(/^(約)?(\d+(?:\.\d+)?|[一二兩三四五六七八九十])(分鐘?|小時|天|秒鐘?)前$/);
  if(elapsed){
-   const [,approx,n,unit]=elapsed;
+   const [,approx,amount,unit]=elapsed;
+   const n=({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[amount]??amount;
    const word=unit[0]==='分'?'minute':unit[0]==='秒'?'second':unit==='天'?'day':'hour';
    return (approx?'about ':'')+n+' '+word+(Number(n)===1?'':'s')+' ago';
  }
@@ -1053,6 +1058,8 @@ function timeInEnglish(value){
    return 'at '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+(date?' '+date:'');
  }
  if(/^\d{1,2}(:[0-5]\d)?\s*(am|pm)$/i.test(raw))return 'at '+raw;
+ // Keep unrecognized Chinese dates verbatim in the history and allow copying.
+ if(/[\u3400-\u9fff]/.test(raw))return value.trim();
  return isEnglish(raw)?raw:'';
 }
 function symptomName(value){
