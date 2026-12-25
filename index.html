@@ -40,6 +40,7 @@ h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
 .primary:hover:not(:disabled){background:#00665f}
 .actions button{padding:10px 16px;font-weight:600}
 .actions .ic{width:18px;height:18px}
+.top .actions button{white-space:nowrap}
 main{display:grid;grid-template-columns:minmax(314px,1fr) minmax(405px,1.55fr) minmax(285px,.95fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
 .card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #213e5110;min-width:0;overflow:hidden}
@@ -202,13 +203,14 @@ main{grid-template-columns:minmax(312px,.84fr) minmax(400px,1.16fr)}
 #types{gap:5px}#types button{font-size:.875rem;gap:4px}
 .bodies .map{height:clamp(357px,44vw,443px)}
 }
+@media(max-width:850px){.sub{display:none}}
 @media(max-width:780px){
 .top,main,footer{padding-inline:12px}
 main{grid-template-columns:1fr;max-width:620px}
 #left,#right{display:contents}
 #mechanism{order:1}#chart{order:2}#ledger{order:3}#symptoms{order:4}#output{order:5}
 .top{min-height:66px;gap:5px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
-.sub{display:none}.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}.actions .extra{display:none}
+.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}.actions .extra{display:none}
 .bodies .map{height:min(85vw,466px)}
 #types{grid-template-columns:1fr 1fr;gap:7px}#types button{min-height:38px;font-size:.93rem}
 #types button:last-child{grid-column:1/-1}
@@ -216,13 +218,16 @@ main{grid-template-columns:1fr;max-width:620px}
 .side{font-size:.75rem;height:21px;width:21px;line-height:20px}
 .checks label{font-size:.9rem}
 }
+@media(max-width:520px){#downloadPage span{display:none}}
 @media(max-width:385px){
 :root{--pad:12px}.checks label{font-size:.82rem;gap:4px}.grid button{font-size:.86rem}
 .actions button{padding:8px 6px}.brand h1{font-size:1rem}.logo{width:28px;height:28px}.lower{font-size:.75rem}
 }
+@media(max-width:350px){#copyAll .ic{display:none}}
 </style>
 </head>
 <body>
+<template id="blankPage">
 <header>
 <div class="top">
 <div class="brand">
@@ -231,6 +236,7 @@ main{grid-template-columns:1fr;max-width:620px}
 </div>
 <div class="actions">
 <span class="sub"><i data-icon="shield"></i>本機離線模式</span>
+<button type="button" id="downloadPage" title="下載目前版本的離線網頁，不含填寫的紀錄" aria-label="下載網頁"><i data-icon="download"></i><span>下載網頁</span></button>
 <button id="reset" title="清空紀錄" aria-label="清空紀錄"><i data-icon="reset"></i><span class="extra">清空紀錄</span></button>
 <button id="copyAll" class="primary"><i data-icon="copy"></i>複製病歷</button>
 </div>
@@ -345,10 +351,35 @@ main{grid-template-columns:1fr;max-width:620px}
 </form></dialog>
 <dialog id="fallback" aria-labelledby="fallbackTitle"><h2 id="fallbackTitle">手動複製</h2><p>瀏覽器限制剪貼簿存取，請按 Ctrl+C 或 ⌘C 複製選取內容。</p><textarea id="copyText" rows="8" readonly></textarea><div class="actions"><button data-close>關閉</button></div></dialog>
 <div id="toast" role="status" hidden></div><div id="tip" hidden></div>
+</template>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// Package only the inert template and this version's static resources, before any input exists.
+const blankPage=$('blankPage');
+const offlineHTML=['<!doctype html>','<html lang="zh-Hant-TW">',document.head.outerHTML,
+ '<body>',blankPage.outerHTML,document.currentScript.outerHTML,'</body>','</html>',''].join('\n');
+blankPage.replaceWith(blankPage.content.cloneNode(true));
+
+function downloadPage(){
+ try{
+   const file=new Blob([offlineHTML],{type:'text/html;charset=utf-8'});
+   const link=document.createElement('a');
+   link.download='外傷病歷助手.html';
+   link.href=URL.createObjectURL(file);
+   document.body.append(link);
+   try{link.click()}finally{
+     link.remove();
+     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+   }
+   toast('已請瀏覽器下載離線網頁，不含本次紀錄。');
+ }catch{
+   toast('無法下載網頁，請檢查瀏覽器的下載設定。');
+ }
+}
+$('downloadPage').onclick=downloadPage;
 const icons = {
+download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
 shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8.5 12l2.5 2.5 5-5',
 copy:'M9 8h10q2 0 2 2v9q0 2-2 2H9q-2 0-2-2v-9q0-2 2-2Z M16 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2',
 reset:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
