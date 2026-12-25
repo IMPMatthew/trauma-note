@@ -246,7 +246,7 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="line"><label class="slabel" for="injuryTime">受傷時間</label>
 <label class="slabel"><input type="checkbox" id="justNow" autocomplete="off">剛剛</label>
 <input type="text" id="injuryTime" autocomplete="off" maxlength="50" aria-describedby="timeError" placeholder="14:30 或 30 分鐘前"></div>
-<p id="timeError" hidden>請輸入時間（如 14:30）、多久前（如 30 分鐘前）或英文時間。</p>
+<p id="timeError" hidden>請輸入時間（如 14:30、今天早上、30 分鐘前）或英文時間。</p>
 </div>
 <div class="fields" id="fields"></div>
 </div>
@@ -924,7 +924,8 @@ const headSymptomNames={
 };
 function triageText(mechanism,certificate,symptoms,time=''){
  const when=time&&!mechanism?time+'受傷':time;
- const injuriesText=[when,mechanism,certificate.replace(/。$/,'')].filter(Boolean).join('，');
+ const event=time&&/^車禍(?:，|$)/.test(mechanism)?time+'發生'+mechanism:[when,mechanism].filter(Boolean).join('，');
+ const injuriesText=[event,certificate.replace(/。$/,'')].filter(Boolean).join('，');
  const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
  return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
 }
@@ -1020,6 +1021,15 @@ function timeInEnglish(value){
  const t=raw.replace(/\s+/g,'');
  if(/^(剛剛|剛才)$/.test(t))return 'just now';
  if(t==='半小時前')return '30 minutes ago';
+ const periodOnly=t.match(/^(今天|今日|昨天|昨日)(早上|上午|中午|下午|晚上|凌晨)$/);
+ if(periodOnly){
+   const today=periodOnly[1].startsWith('今');
+   const period=periodOnly[2];
+   if(period==='中午')return today?'at noon today':'at noon yesterday';
+   if(period==='凌晨')return today?'early this morning':'early yesterday morning';
+   const part=period==='下午'?'afternoon':period==='晚上'?'evening':'morning';
+   return (today?'this ':'yesterday ')+part;
+ }
  const elapsed=t.match(/^(約)?(\d+(?:\.\d+)?)(分鐘?|小時|天|秒鐘?)前$/);
  if(elapsed){
    const [,approx,n,unit]=elapsed;
