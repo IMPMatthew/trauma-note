@@ -1323,7 +1323,9 @@ function diagnose(wounds,symptoms,manual='',headChecked=false){
  }
  rows.push(...tail);
  rows.sort((a,b)=>(a.rank??manualOrder(a.code))-(b.rank??manualOrder(b.code))||a.code.localeCompare(b.code));
- return {rows,alerts:[...alerts]};
+ // Apply the requested preference after merging automatic and manual codes.
+ const outputRows=seen.has(headCode)?rows.filter(r=>r.code!=='S0083XA'):rows;
+ return {rows:outputRows,alerts:[...alerts]};
 }
 function currentDx(){
  return diagnose(injuries,selectedSymptoms(0),$('code').value,regions[0].checked);
