@@ -41,14 +41,15 @@ h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
 .primary:hover:not(:disabled){background:#00665f}
 .actions button{padding:10px 16px;font-weight:600}
 .actions .ic{width:18px;height:18px}
-.top .actions button{white-space:nowrap;height:40px}
+.top .actions button{white-space:nowrap;height:40px;width:154px}
 .patients,#caseTabs{display:flex;align-items:center;gap:6px}
 .patients{gap:12px;font-size:.9rem;font-weight:600;white-space:nowrap}
 #caseTabs button{position:relative;width:42px;height:40px;padding:0;font-size:1rem;font-weight:650}
 #caseTabs button[aria-pressed=true],#triageMode[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
 #triageStatus{color:var(--teal);font-weight:600;font-size:.9rem}
 #caseTabs .occupied:after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--teal)}
-#resetAll{color:#b12e3b;border-color:#efc2c6}
+#resetAll{height:40px;flex:none;color:#b12e3b;border-color:#efc2c6;font-weight:600}
+#resetAll .ic{width:18px;height:18px}
 #resetAll:hover{background:#fff2f2;border-color:#ce7981}
 main{display:grid;grid-template-columns:minmax(314px,1fr) minmax(405px,1.55fr) minmax(285px,.95fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
@@ -230,16 +231,31 @@ main{grid-template-columns:1fr;max-width:620px}
 #mechanism{order:1}#chart{order:2}#ledger{order:3}#symptoms{order:4}#output{order:5}
 .top{gap:8px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
 .actions{gap:6px}.actions button{padding:9px;font-size:.875rem}
+.top .actions button{width:132px}
+#resetAll{font-size:.875rem;padding-inline:9px}
 .bodies .map{height:min(85vw,466px)}
 .side:first-of-type{left:2%}.side:last-of-type{right:2%}
 .side{font-size:.75rem;height:21px;width:21px;line-height:20px}
 .checks label{font-size:.9rem}
 }
-@media(max-width:550px){
-.patients,#caseTabs{flex:1;min-width:0;gap:4px}
+@media(max-width:700px){
+.patients{gap:8px;flex:1;min-width:0}
+#caseTabs{flex:1;min-width:0;max-width:230px;gap:4px}
 #caseTabs button{flex:1}
-.patients>span,.top .actions .ic{display:none}
-.top .actions button{padding-inline:8px}
+}
+@media(max-width:620px){
+.patients>span,.top .ic{display:none}
+.top .actions button{width:100px;padding-inline:6px}
+#resetAll{padding-inline:7px}
+}
+@media(max-width:505px){
+.top .actions button{width:74px}
+#copyAll,#downloadPage{width:98px}
+}
+@media(max-width:455px){
+.top+.top .actions button,#resetAll{width:46px;padding:0 5px;white-space:normal;line-height:1.12}
+.top+.top #copyAll{width:58px}
+#copyLabel{text-wrap:balance}
 }
 @media(max-width:430px){
 #downloadPage span{display:none}
@@ -254,6 +270,9 @@ main{grid-template-columns:1fr;max-width:620px}
 .brand .logo{display:none}
 .top .actions button{padding-inline:4px;font-size:.8125rem}
 .top{gap:6px}
+#caseTabs{gap:3px}
+.top+.top #resetAll,.top+.top #reset{width:38px;font-size:.8125rem}
+.top+.top #copyAll{width:52px}
 }
 </style>
 </head>
@@ -269,13 +288,13 @@ main{grid-template-columns:1fr;max-width:620px}
 <span class="sub"><i data-icon="shield"></i>本機離線模式</span>
 <button type="button" id="triageMode" aria-pressed="false"><i data-icon="pulse"></i>檢傷模式</button>
 <button type="button" id="downloadPage" title="下載目前版本的離線網頁，不含填寫的紀錄" aria-label="下載網頁"><i data-icon="download"></i><span>下載網頁</span></button>
-<button type="button" id="resetAll"><i data-icon="trash"></i>全部清空</button>
 </div>
 </div>
 <div class="top">
 <div class="patients" id="patients">
 <span>患者</span>
 <div id="caseTabs" role="group" aria-label="患者分頁"></div>
+<button type="button" id="resetAll"><i data-icon="trash"></i>全部清空</button>
 </div>
 <span id="triageStatus" hidden>檢傷模式</span>
 <div class="actions">
@@ -1584,7 +1603,7 @@ function loadCase(saved={}){
  if(triageMode)triageDraft=null;
  else cases[currentCase]=null;
  $('triageMode').setAttribute('aria-pressed',String(triageMode));
- $('patients').hidden=$('resetAll').hidden=triageMode;
+ $('patients').hidden=triageMode;
  $('triageStatus').hidden=!triageMode;
  $('copyLabel').textContent=triageMode?'複製檢傷內容':'複製病歷';
  $('outputTitle').textContent=triageMode?'檢傷輸出':'病歷輸出';
