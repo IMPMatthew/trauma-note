@@ -29,7 +29,8 @@ svg{display:block}
 .top,.head,.group-title,.heading,.title-row{justify-content:space-between}
 header{background:white;border-bottom:1px solid var(--line)}
 .top,main,footer{max-width:1600px;margin:auto;padding-inline:clamp(16px,2.4vw,42px)}
-.top{min-height:74px;gap:14px}
+.top{gap:14px;padding-block:12px}
+.top+.top{padding-top:0}
 .brand{gap:12px}
 .logo{width:40px;height:40px}
 h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
@@ -40,19 +41,14 @@ h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
 .primary:hover:not(:disabled){background:#00665f}
 .actions button{padding:10px 16px;font-weight:600}
 .actions .ic{width:18px;height:18px}
-.top .actions button{white-space:nowrap}
+.top .actions button{white-space:nowrap;height:40px}
 .patients,#caseTabs{display:flex;align-items:center;gap:6px}
 .patients{gap:12px;font-size:.9rem;font-weight:600;white-space:nowrap}
 #caseTabs button{position:relative;width:42px;height:40px;padding:0;font-size:1rem;font-weight:650}
 #caseTabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
 #caseTabs .occupied:after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--teal)}
-#resetAll{color:#b12e3b;border-color:transparent;font-size:.875rem;padding:9px 6px}
-#resetAll:hover{background:#fff2f2;border-color:#efc2c6}
-@media(max-width:1199px){
-.top{flex-wrap:wrap;gap:10px;padding-block:12px}
-.patients{order:3;width:100%}
-#resetAll{margin-left:auto}
-}
+#resetAll{color:#b12e3b;border-color:#efc2c6}
+#resetAll:hover{background:#fff2f2;border-color:#ce7981}
 main{display:grid;grid-template-columns:minmax(314px,1fr) minmax(405px,1.55fr) minmax(285px,.95fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
 .card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #213e5110;min-width:0;overflow:hidden}
@@ -221,8 +217,8 @@ main{grid-template-columns:minmax(312px,.84fr) minmax(400px,1.16fr)}
 main{grid-template-columns:1fr;max-width:620px}
 #left,#right{display:contents}
 #mechanism{order:1}#chart{order:2}#ledger{order:3}#symptoms{order:4}#output{order:5}
-.top{min-height:66px;gap:5px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
-.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}.actions .extra{display:none}
+.top{gap:8px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
+.actions{gap:6px}.actions button{padding:9px;font-size:.875rem}
 .bodies .map{height:min(85vw,466px)}
 #types{grid-template-columns:1fr 1fr;gap:7px}#types button{min-height:38px;font-size:.93rem}
 #types button:last-child{grid-column:1/-1}
@@ -230,17 +226,20 @@ main{grid-template-columns:1fr;max-width:620px}
 .side{font-size:.75rem;height:21px;width:21px;line-height:20px}
 .checks label{font-size:.9rem}
 }
-@media(max-width:520px){
-#downloadPage span{display:none}
-.patients{gap:8px;margin-top:5px}
-#caseTabs{flex:1;min-width:0;max-width:245px;gap:4px}
+@media(max-width:550px){
+.patients,#caseTabs{flex:1;min-width:0;gap:4px}
 #caseTabs button{flex:1}
+.patients>span,.top .actions .ic{display:none}
+.top .actions button{padding-inline:8px}
 }
 @media(max-width:385px){
 :root{--pad:12px}.checks label{font-size:.82rem;gap:4px}.grid button{font-size:.86rem}
 .actions button{padding:8px 6px}.brand h1{font-size:1rem}.logo{width:28px;height:28px}.lower{font-size:.75rem}
 }
-@media(max-width:350px){#copyAll .ic,.patients>span{display:none}}
+@media(max-width:360px){
+.top .actions button{padding-inline:4px;font-size:.8125rem}
+.top{gap:6px}
+}
 </style>
 </head>
 <body>
@@ -251,15 +250,19 @@ main{grid-template-columns:1fr;max-width:620px}
 <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><path fill="#00867e" d="M18 2h8q4 0 4 4v8h8q4 0 4 4v8q0 4-4 4h-8v8q0 4-4 4h-8q-4 0-4-4v-8H6q-4 0-4-4v-8q0-4 4-4h8V6q0-4 4-4Z"/><path stroke="white" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" d="M6 22h9l3-6 5 13 3.6-9.5 2 2.5H38"/></svg>
 <h1>外傷病歷助手</h1>
 </div>
-<div class="patients">
-<span>患者</span>
-<div id="caseTabs" role="group" aria-label="患者分頁"></div>
-<button type="button" id="resetAll">全部清空</button>
-</div>
 <div class="actions">
 <span class="sub"><i data-icon="shield"></i>本機離線模式</span>
 <button type="button" id="downloadPage" title="下載目前版本的離線網頁，不含填寫的紀錄" aria-label="下載網頁"><i data-icon="download"></i><span>下載網頁</span></button>
-<button id="reset" title="清空本頁" aria-label="清空本頁"><i data-icon="reset"></i><span class="extra">清空本頁</span></button>
+<button type="button" id="resetAll"><i data-icon="trash"></i>全部清空</button>
+</div>
+</div>
+<div class="top">
+<div class="patients">
+<span>患者</span>
+<div id="caseTabs" role="group" aria-label="患者分頁"></div>
+</div>
+<div class="actions">
+<button id="reset"><i data-icon="reset"></i>清空本頁</button>
 <button id="copyAll" class="primary"><i data-icon="copy"></i>複製病歷</button>
 </div>
 </div>
@@ -405,6 +408,7 @@ download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
 shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8.5 12l2.5 2.5 5-5',
 copy:'M9 8h10q2 0 2 2v9q0 2-2 2H9q-2 0-2-2v-9q0-2 2-2Z M16 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2',
 reset:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+trash:'M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7M14 10v7',
 pulse:'M2 12h5l3-9 4 18 3-9h5',
 steth:'M5 3H3v5a5 5 0 0 0 10 0V3h-2 M8 13v2.5a5.5 5.5 0 0 0 11 0V13 M19 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
 target:'M12 4a8 8 0 1 0 .01 0 M12 2v4M12 18v4M2 12h4m12 0h4M12 9a3 3 0 1 0 .01 0',
@@ -894,7 +898,7 @@ function regionConflict(region){
 }
 const sectionNames=['病史','理學檢查','ICD-10','診斷書','檢傷內容'];
 $('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':i===4?'尚未記錄機轉、傷勢或頭部症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
-$('part4').insertAdjacentHTML('afterend','<p class="micro">請單獨複製檢傷內容。右上角「複製病歷」不含此段。</p>');
+$('part4').insertAdjacentHTML('afterend','<p class="micro">請單獨複製檢傷內容。複製整份病歷時不含此段。</p>');
 // Offline English history. Only translate known labels. Preserve custom English wording.
 const anatomy={
  '頭頂':'vertex of the scalp','側頭頂':'superior scalp','頭部':'head','頭皮':'scalp',
