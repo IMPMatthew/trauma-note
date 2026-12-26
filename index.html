@@ -68,7 +68,7 @@ h2 .ic{color:var(--teal);width:22px;height:22px;stroke-width:1.9}
 .timing .slabel:has(:checked){color:var(--teal)}
 .timing input[type=text]{font-size:.875rem}
 #timeError{font-size:.85rem;color:#ab3440;margin-top:5px}
-.field>.grid+.grid{margin-top:7px}
+.field>.grid+.grid,.field>.grid+input{margin-top:7px}
 .field+.field{margin-top:14px}
 h3,.field>label,.field>.title-row,.field>span{font-weight:600;font-size:.94rem;display:block;margin-bottom:7px}
 .field>.title-row{display:flex}
@@ -595,23 +595,25 @@ const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 let timer;
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,2600)}
 function options(key,values,cls=''){
- return '<div class="grid '+cls+'">'+values.map(v=>'<button data-key="'+key+'" class="'+(v==='電動腳踏車'?'wide':'')+'" aria-pressed="'+(details[key]===v)+'">'+v+'</button>').join('')+'</div>';
+ const selected=details[key]?.trim();
+ return '<div class="grid '+cls+'">'+values.map(v=>'<button data-key="'+key+'" class="'+(v==='電動腳踏車'?'wide':'')+'" aria-pressed="'+(selected===v)+'">'+v+'</button>').join('')+'</div>';
 }
 function field(title,body){return '<div class="field"><span>'+title+'</span>'+body+'</div>'}
 function input(key,placeholder,attr=''){
  return '<input autocomplete="off" id="'+key+'" value="'+escapeHTML(details[key]||'')+'" maxlength="100" aria-label="'+placeholder+'" placeholder="'+placeholder+'" '+attr+'>';
 }
 function customInput(key,placeholder,example){
- return input(key,placeholder)+'<label class="translation" id="customTranslation" hidden>請補充英文，供病史使用'+input(key+'English',example,'disabled')+'</label>';
+ return input(key,placeholder)+'<label class="translation" hidden>請補充英文，供病史使用'+input(key+'English',example,'disabled')+'</label>';
 }
 function syncTranslation(){
- const key=active===2?'special':active===3?'attacker':'';
- if(!key)return;
- const value=details[key]?.trim(),extra=$(key+'English');
- const missing=!triageMode&&!!value&&!translateText(value,key==='special'?places:people);
- $('customTranslation').hidden=extra.disabled=!missing;
- extra.required=missing;
- extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請填入英文以完成病史。':'');
+ const fields=active===2?[['special',places]]:active===3?[['attacker',people],['weapon',weapons]]:[];
+ for(const [key,dict] of fields){
+   const value=details[key]?.trim(),extra=$(key+'English');
+   const missing=!triageMode&&!!value&&!translateText(value,dict);
+   extra.closest('label').hidden=extra.disabled=!missing;
+   extra.required=missing;
+   extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請填入英文以完成病史。':'');
+ }
 }
 function drawFields(){
  $('mechanisms').innerHTML=mechanisms.map((v,i)=>'<button data-mode="'+i+'" aria-pressed="'+(i===active)+'">'+icon(['car','drop','fall','hit'][i])+v+'</button>').join('');
@@ -625,7 +627,10 @@ function drawFields(){
  } else if(active===2){
    html=field('跌倒地點',options('place',['平地','樓梯'],'two'))+field('特殊地點',customInput('special','輸入其他地點或補充說明','例如 the bathroom'));
  } else if(active===3){
-   html=field('對方身分',customInput('attacker','輸入對方身分','例如 a stranger'))+field('武器',options('weapon',['棍棒','刀子','徒手'],'three'));
+   html=field('對方身分',options('attacker',['爸爸','媽媽','朋友','同事','同學','伴侶'],'three')+
+     customInput('attacker','輸入對方身分','例如 a stranger'))+
+     field('武器',options('weapon',['棍棒','刀子','徒手'],'three')+
+     customInput('weapon','輸入武器，例如安全帽','例如 a helmet'));
  }
  $('fields').innerHTML=html;
  syncTranslation();
@@ -653,6 +658,12 @@ $('mechanisms').onclick=e=>{
 $('fields').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const key=b.dataset.key, v=b.textContent;
+ if(key==='attacker'||key==='weapon'){
+   const box=$(key);
+   box.value=box.value.trim()===v?'':v;
+   box.dispatchEvent(new Event('input',{bubbles:true}));
+   return;
+ }
  details[key]=details[key]===v&&key!=='unit'?'':v;
  if(details.vehicle==='行人')details.role='';
  chosen=true;drawFields();updateOutput();
@@ -660,9 +671,12 @@ $('fields').onclick=e=>{
 $('fields').oninput=e=>{
  if(e.target.tagName!=='INPUT')return;
  const key=e.target.id;
- if(key==='special'||key==='attacker'){
+ if(key==='special'||key==='attacker'||key==='weapon'){
    details[key+'English']='';
    $(key+'English').value='';
+   for(const button of $('fields').querySelectorAll('button[data-key="'+key+'"]')){
+     button.setAttribute('aria-pressed',String(button.textContent===e.target.value.trim()));
+   }
  }
  details[key]=e.target.value;chosen=true;syncTranslation();updateOutput();
 };
@@ -1014,7 +1028,8 @@ function mechanismInChinese(mode,d){
  }
  if(mode===3){
    const attacker=d.attacker?.trim()||'';
-   const weapon=d.weapon&&d.weapon!=='徒手'?'持'+d.weapon:d.weapon||'';
+   const name=d.weapon?.trim()||'';
+   const weapon=name&&name!=='徒手'&&!name.startsWith('持')?'持'+name:name;
    return attacker||weapon?'遭'+attacker+weapon+'攻擊':'被打';
  }
  return '';
@@ -1049,6 +1064,7 @@ const places={
  '公園':'in a park','市場':'at a market','醫院':'at the hospital','停車場':'in a parking lot','捷運站':'at a metro station'
 };
 const people={
+ '伴侶':'the patient’s partner',
  '陌生人':'a stranger','不認識的人':'a stranger','不明人士':'an unidentified person','路人':'a passerby',
  '朋友':'a friend','同學':'a classmate','同事':'a coworker','鄰居':'a neighbor','家人':'a family member',
  '親戚':'a relative','丈夫':'the patient’s husband','老公':'the patient’s husband','先生':'the patient’s husband',
@@ -1057,6 +1073,12 @@ const people={
  '父親':'the patient’s father','爸爸':'the patient’s father','母親':'the patient’s mother','媽媽':'the patient’s mother',
  '兒子':'the patient’s son','女兒':'the patient’s daughter','哥哥':'the patient’s older brother','弟弟':'the patient’s younger brother',
  '姐姐':'the patient’s older sister','姊姊':'the patient’s older sister','妹妹':'the patient’s younger sister'
+};
+const weapons={
+ '徒手':'unarmed','棍棒':'a club','刀子':'a knife','刀':'a knife','菜刀':'a kitchen knife',
+ '球棒':'a bat','棒球棒':'a baseball bat','木棍':'a wooden stick','鐵棍':'an iron bar','鐵管':'an iron pipe',
+ '安全帽':'a helmet','玻璃瓶':'a glass bottle','酒瓶':'a liquor bottle','剪刀':'scissors',
+ '椅子':'a chair','磚頭':'a brick','石頭':'a rock','槌子':'a hammer','鐵鎚':'a hammer'
 };
 function isEnglish(value){
  return /[a-z]/i.test(value)&&!/[^\x20-\x7e’‘“”–—]/.test(value);
@@ -1119,8 +1141,12 @@ function mechanismInEnglish(mode,d){
    return event+' at '+(/^(near|outside|inside)\s/i.test(place)?'a location ':'')+place;
  }
  const assailant=translateText(d.attacker,people)||translateText(d.attackerEnglish,{});
- const weapon=({'棍棒':' with a club','刀子':' with a knife'})[d.weapon]||'';
- return (d.weapon==='徒手'?'Unarmed assault':'Assault')+(assailant&&d.attacker?.trim()?' by '+assailant:'')+weapon;
+ const name=d.weapon?.trim();
+ const weapon=name&&(translateText(name,weapons)||translateText(d.weaponEnglish,{}));
+ const unarmed=/^unarmed$/i.test(weapon);
+ const event=unarmed?'Unarmed assault':'Assault';
+ return event+(assailant&&d.attacker?.trim()?' by '+assailant:'')+
+   (weapon&&!unarmed?' with '+weapon.replace(/^with\s+/i,''):'');
 }
 function joinEnglish(items){
  if(items.length<3)return items.join(' and ');
