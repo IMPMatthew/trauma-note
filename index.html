@@ -45,7 +45,8 @@ h1{font-size:1.38rem;letter-spacing:.045em;font-weight:750}
 .patients,#caseTabs{display:flex;align-items:center;gap:6px}
 .patients{gap:12px;font-size:.9rem;font-weight:600;white-space:nowrap}
 #caseTabs button{position:relative;width:42px;height:40px;padding:0;font-size:1rem;font-weight:650}
-#caseTabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+#caseTabs button[aria-pressed=true],#triageMode[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+#triageStatus{color:var(--teal);font-weight:600;font-size:.9rem}
 #caseTabs .occupied:after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--teal)}
 #resetAll{color:#b12e3b;border-color:#efc2c6}
 #resetAll:hover{background:#fff2f2;border-color:#ce7981}
@@ -103,14 +104,25 @@ input[type=checkbox]{flex:none;width:17px;height:17px;padding:0;margin:0;accent-
 .tool{gap:4px}
 .tool button{padding:6px}
 .tool button+button{margin-left:2px}
-#types{padding:17px var(--pad) 12px;gap:6px;grid-template-columns:1fr 1fr 1.25fr 1.68fr 1fr}
-#types button{min-height:43px;gap:6px;font-weight:600}
+#chart{container-type:inline-size}
+#types{padding:17px var(--pad) 12px;gap:5px;grid-template-columns:1fr 1fr 1.25fr 1.85fr 1.55fr 1fr}
+#types button{min-height:43px;gap:4px;font-weight:600;font-size:.875rem}
+#types .dot{width:9px;height:9px}
+@container (max-width:475px){
+ #types{gap:4px;padding-inline:10px;grid-template-columns:1fr 1fr 1.35fr 2.1fr 1.75fr 1.1fr}
+ #types button{flex-direction:column;font-size:.82rem}
+}
+@container (max-width:340px){
+ #types{padding-inline:6px;gap:3px}
+ #types button{font-size:.75rem;padding-inline:0}
+}
 #types button:hover,#types button[aria-pressed=true]{border-color:var(--c);color:var(--text);background:var(--pale);box-shadow:inset 0 0 0 .5px var(--c)}
 [data-kind="0"]{--c:#eb8c24;--text:#a25508;--pale:#fff6e9}
 [data-kind="1"]{--c:#8860cc;--text:#7448b5;--pale:#f6f1ff}
 [data-kind="2"]{--c:#e15361;--text:#b93542;--pale:#fff0f1}
 [data-kind="3"]{--c:#3684da;--text:#296ab6;--pale:#eff7ff}
 [data-kind="4"]{--c:#079588;--text:#00746a;--pale:#e5f8f5}
+[data-kind="5"]{--c:#bd518c;--text:#a43170;--pale:#fff0f7}
 .rom-target{display:none;cursor:pointer;stroke:var(--teal);stroke-width:1.6;fill:#88e3d5;fill-opacity:.55}
 .rom-mode .rom-target{display:inline}
 .rom-target.joint-hover{fill:#35c6b4;fill-opacity:1;stroke-width:2.5}
@@ -169,7 +181,7 @@ figcaption{text-align:center;font-size:.92rem;font-weight:600;letter-spacing:.06
 .remove:hover:not(:disabled){background:#ffecef;color:#b93542}
 #outputs{padding:0 var(--pad) 5px}
 .out{padding:12px 0 15px}
-.out+.out{border-top:1px solid #e8edf2}
+.out:not([hidden])+.out{border-top:1px solid #e8edf2}
 .out .heading{font-weight:600;font-size:.95rem;margin-bottom:5px}
 .out .clean{margin-right:-5px}
 .preview{font-size:.9rem;color:#40576e;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -204,11 +216,10 @@ dialog select{appearance:none;background:white url("data:image/svg+xml,%3Csvg wi
 #toast,#tip{position:fixed;z-index:5;color:white;padding:9px 16px;border-radius:9px;box-shadow:0 3px 18px #19364926;font-size:.92rem;pointer-events:none;background:#1c354a}
 #toast{bottom:28px;left:50%;transform:translateX(-50%);max-width:92vw;text-align:center}
 #tip{font-size:.85rem;padding:5px 9px}
-@media(min-width:1100px) and (max-width:1200px){.checks label{font-size:.875rem;gap:6px}#types button{font-size:.875rem;gap:4px}}
+@media(min-width:1100px) and (max-width:1200px){.checks label{font-size:.875rem;gap:6px}}
 @media(max-width:1099px){
 main{grid-template-columns:minmax(312px,.84fr) minmax(400px,1.16fr)}
 #right{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:start}
-#types{gap:5px}#types button{font-size:.875rem;gap:4px}
 .bodies .map{height:clamp(357px,44vw,443px)}
 }
 @media(max-width:850px){.sub{display:none}}
@@ -220,8 +231,6 @@ main{grid-template-columns:1fr;max-width:620px}
 .top{gap:8px}.brand{gap:7px}.logo{width:33px;height:33px}h1{font-size:1.12rem}
 .actions{gap:6px}.actions button{padding:9px;font-size:.875rem}
 .bodies .map{height:min(85vw,466px)}
-#types{grid-template-columns:1fr 1fr;gap:7px}#types button{min-height:38px;font-size:.93rem}
-#types button:last-child{grid-column:1/-1}
 .side:first-of-type{left:2%}.side:last-of-type{right:2%}
 .side{font-size:.75rem;height:21px;width:21px;line-height:20px}
 .checks label{font-size:.9rem}
@@ -232,11 +241,17 @@ main{grid-template-columns:1fr;max-width:620px}
 .patients>span,.top .actions .ic{display:none}
 .top .actions button{padding-inline:8px}
 }
+@media(max-width:430px){
+#downloadPage span{display:none}
+.top .actions #downloadPage .ic{display:block}
+.top .actions #downloadPage{width:36px}
+}
 @media(max-width:385px){
 :root{--pad:12px}.checks label{font-size:.82rem;gap:4px}.grid button{font-size:.86rem}
 .actions button{padding:8px 6px}.brand h1{font-size:1rem}.logo{width:28px;height:28px}.lower{font-size:.75rem}
 }
-@media(max-width:360px){
+@media(max-width:370px){
+.brand .logo{display:none}
 .top .actions button{padding-inline:4px;font-size:.8125rem}
 .top{gap:6px}
 }
@@ -252,18 +267,20 @@ main{grid-template-columns:1fr;max-width:620px}
 </div>
 <div class="actions">
 <span class="sub"><i data-icon="shield"></i>本機離線模式</span>
+<button type="button" id="triageMode" aria-pressed="false"><i data-icon="pulse"></i>檢傷模式</button>
 <button type="button" id="downloadPage" title="下載目前版本的離線網頁，不含填寫的紀錄" aria-label="下載網頁"><i data-icon="download"></i><span>下載網頁</span></button>
 <button type="button" id="resetAll"><i data-icon="trash"></i>全部清空</button>
 </div>
 </div>
 <div class="top">
-<div class="patients">
+<div class="patients" id="patients">
 <span>患者</span>
 <div id="caseTabs" role="group" aria-label="患者分頁"></div>
 </div>
+<span id="triageStatus" hidden>檢傷模式</span>
 <div class="actions">
 <button id="reset"><i data-icon="reset"></i>清空本頁</button>
-<button id="copyAll" class="primary"><i data-icon="copy"></i>複製病歷</button>
+<button id="copyAll" class="primary"><i data-icon="copy"></i><span id="copyLabel">複製病歷</span></button>
 </div>
 </div>
 </header>
@@ -344,7 +361,7 @@ main{grid-template-columns:1fr;max-width:620px}
 <div id="injuries"></div>
 </section>
 <section class="card" id="output">
-<div class="head"><h2><i data-icon="file"></i>病歷輸出</h2><span class="micro" id="caseLabel"></span></div>
+<div class="head"><h2><i data-icon="file"></i><span id="outputTitle">病歷輸出</span></h2><span class="micro" id="caseLabel"></span></div>
 <p id="historyNotice" role="status" hidden></p>
 <div id="outputs"></div>
 </section>
@@ -355,7 +372,7 @@ main{grid-template-columns:1fr;max-width:620px}
   <div>
    <p><strong>本網頁僅供測試使用。</strong>請使用模擬資料，勿輸入可識別病人的資訊。產生的病歷與診斷碼須由醫療專業人員核對。</p>
    <p>使用者應遵守相關法令及所屬機構的資安規範，並在法律允許的範圍內，自行承擔因輸入、複製或使用資料所生的法律責任與資安風險。</p>
-   <p>重新整理或關閉網頁會清除全部 5 個分頁的紀錄，已複製的內容仍可能保留在剪貼簿中。</p>
+   <p>重新整理或關閉網頁會清除一般與檢傷模式的所有紀錄，已複製的內容仍可能保留在剪貼簿中。</p>
   </div>
   <p class="credit"><strong>作者 IMPMatthew</strong><br>© 2026 IMPMatthew 版權所有</p>
  </div>
@@ -546,13 +563,15 @@ function locate(view,x,y){
 }
 
 // Case data lives only in this document.
-const kinds=['擦傷','挫傷','撕裂傷','開放性傷口','ROM'];
-const colors=['#e5821a','#8155c4','#d94556','#2f7bc9','#007c72'];
+const kinds=['擦傷','挫傷','撕裂傷','開放性傷口','ROM','肢體變形'];
+const kindOrder=[0,1,2,3,5,4];
+const colors=['#e5821a','#8155c4','#d94556','#2f7bc9','#007c72','#bd518c'];
 const hasLength=k=>k===2||k===3;
 const mechanisms=['車禍','墜落','跌倒','被打'];
 const vehicles=['卡車','汽車','機車','行人','電動腳踏車','腳踏車','滑板'];
 const symptomGroups=[['頭部','ILOC','Vomit','Dizziness','Limb weakness','Slurred speech','Facial palsy'],['胸部','Chest pain','Dyspnea'],['腹部','Abdominal pain']];
 let active=0,chosen=false,kind=0,details={},injuries=[],undoStack=[],editing=null;
+let triageMode=false,triageDraft=null;
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let timer;
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,2600)}
@@ -570,7 +589,7 @@ function syncTranslation(){
  const key=active===2?'special':active===3?'attacker':'';
  if(!key)return;
  const value=details[key]?.trim(),extra=$(key+'English');
- const missing=!!value&&!translateText(value,key==='special'?places:people);
+ const missing=!triageMode&&!!value&&!translateText(value,key==='special'?places:people);
  $('customTranslation').hidden=extra.disabled=!missing;
  extra.required=missing;
  extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請填入英文以完成病史。':'');
@@ -655,8 +674,8 @@ function chooseType(k){
  clearPreview();
  kind=k;
  $('board').classList.toggle('rom-mode',k===ROM);
- $('mapHint').textContent=k===ROM?'點選活動受限的關節，指趾請用放大圖':'選擇傷勢後，點選圖上的受傷部位';
- $('types').innerHTML=kinds.map((name,i)=>'<button data-kind="'+i+'" aria-pressed="'+(kind===i)+'"><span class="dot"></span>'+name+'</button>').join('');
+ $('mapHint').textContent=k===ROM?'點選活動受限的關節，指趾請用放大圖':k===DEFORMITY?'點選變形的四肢部位，指趾請用放大圖':'選擇傷勢後，點選圖上的受傷部位';
+ $('types').innerHTML=kindOrder.map(i=>'<button data-kind="'+i+'" aria-pressed="'+(kind===i)+'"><span class="dot"></span>'+kinds[i]+'</button>').join('');
 }
 $('types').onclick=e=>{
  const b=e.target.closest('button');if(b)chooseType(Number(b.dataset.kind));
@@ -725,7 +744,7 @@ for(const view of views)for(const skin of $(view).querySelectorAll('.skin,.rom-t
    const site=getPoint(view,e).site;
    if(skin.classList.contains('rom-target'))skin.classList.add('joint-hover');
    else if(!skin.dataset.site)previewSite(view,skin,site);
-   tip.textContent=kind===ROM&&!romParts(site).length?'ROM 僅限關節':site;tip.hidden=false;
+   tip.textContent=kind===ROM&&!romParts(site).length?'ROM 僅限關節':kind===DEFORMITY&&!isLimb(site)?'肢體變形僅限四肢':site;tip.hidden=false;
    tip.style.left=Math.min(innerWidth-tip.offsetWidth-4,e.clientX+14)+'px';
    tip.style.top=Math.max(5,e.clientY-39)+'px';
  };
@@ -733,10 +752,8 @@ for(const view of views)for(const skin of $(view).querySelectorAll('.skin,.rom-t
  skin.onclick=e=>{
    $('tip').hidden=true;
    const point=getPoint(view,e);
-   if(kind===ROM){
-     const error=romError(point.site,injuries);
-     if(error){toast(error);return}
-   }
+   const error=siteError(kind,point.site,injuries);
+   if(error){toast(error);return}
    remember();injuries.push({...point,kind,cm:''});renderInjuries();
    const index=injuries.length-1;
    const box=$('injuries').querySelector('[data-idx="'+index+'"] input');
@@ -806,7 +823,8 @@ function renderInjuries(){
  drawMarks();
  $('undo').disabled=!undoStack.length;
  $('total').textContent=injuries.length+' 處';
- $('injuries').innerHTML=kinds.map((name,k)=>{
+ $('injuries').innerHTML=kindOrder.map(k=>{
+   const name=kinds[k];
    const rows=[];
    injuries.forEach((r,i)=>{
      if(r.kind!==k)return;
@@ -830,7 +848,7 @@ $('injuries').oninput=e=>{
  const i=Number(el.closest('.item').dataset.idx);
  injuries[i].cm=el.value;updateOutput();
 };
-$('selectType').innerHTML=kinds.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('');
+$('selectType').innerHTML=kindOrder.map(i=>'<option value="'+i+'">'+kinds[i]+'</option>').join('');
 const siteNames=new Set();
 for(const area of document.querySelectorAll('[data-site]'))siteNames.add(area.dataset.site);
 for(const view of standardViews){
@@ -850,13 +868,13 @@ function openEditor(i){
 }
 function syncSiteTranslation(){
  const site=$('site').value.trim(),extra=$('siteEnglish');
- const rom=Number($('selectType').value)===ROM;
- $('site').setCustomValidity(rom&&site?romError(site,injuries,editing):'');
- const missing=!rom&&!!site&&!siteInEnglish(site);
+ const k=Number($('selectType').value);
+ $('site').setCustomValidity(site?siteError(k,site,injuries,editing):'');
+ const missing=!triageMode&&k!==ROM&&k!==DEFORMITY&&!!site&&!siteInEnglish(site);
  $('siteTranslation').hidden=extra.disabled=!missing;
  extra.required=missing;
  extra.setCustomValidity(missing&&!isEnglish(extra.value.trim())?'請輸入部位的英文名稱。':'');
- const zh=$('siteChinese'),needsChinese=!rom&&!!site&&!certificateSite(site);
+ const zh=$('siteChinese'),needsChinese=k!==ROM&&!!site&&!certificateSite(site);
  $('certTranslation').hidden=zh.disabled=!needsChinese;
  zh.required=needsChinese;
  zh.setCustomValidity(needsChinese&&!/^[\u3400-\u9fff０-９0-9、（） ]*[\u3400-\u9fff][\u3400-\u9fff０-９0-9、（） ]*$/.test(zh.value)?'請輸入中文部位簡稱。':'');
@@ -868,8 +886,8 @@ function measureToggle(){
  const k=Number($('selectType').value);
  $('measure').hidden=!hasLength(k);
  $('cm').disabled=$('measure').hidden;
- $('siteList').innerHTML=[...siteNames].filter(s=>k!==ROM||romParts(s).length).map(s=>'<option value="'+s+'"></option>').join('');
- $('site').placeholder=k===ROM?'選擇關節，例如右膝部':'輸入或選擇部位';
+ $('siteList').innerHTML=[...siteNames].filter(s=>k===ROM?romParts(s).length:k!==DEFORMITY||isLimb(s)).map(s=>'<option value="'+s+'"></option>').join('');
+ $('site').placeholder=k===ROM?'選擇關節，例如右膝部':k===DEFORMITY?'選擇四肢部位，例如右前臂':'輸入或選擇部位';
  syncSiteTranslation();
 }
 $('selectType').onchange=measureToggle;
@@ -884,7 +902,7 @@ $('editForm').onsubmit=e=>{
  if(editing===null)injuries.push(changes);
  else{
    const old=injuries[editing];
-   if(k===ROM&&old.site!==site)injuries[editing]=changes;
+   if((k===ROM||k===DEFORMITY)&&old.site!==site)injuries[editing]=changes;
    else Object.assign(old,changes);
  }
  $('edit').close();renderInjuries();
@@ -898,7 +916,7 @@ function regionConflict(region){
 }
 const sectionNames=['病史','理學檢查','ICD-10','診斷書','檢傷內容'];
 $('outputs').innerHTML=sectionNames.map((n,i)=>'<div class="out"><div class="heading">'+n+'<button class="clean" data-copy="'+i+'" title="複製'+n+'" aria-label="複製'+n+'">'+icon('copy')+'複製</button></div>'+(i===2?'<div id="dxCaption"></div><div id="diagnoses"></div><div id="dxNotes" hidden></div><details id="manualCode"><summary>手動補充代碼</summary><textarea rows="2" id="code" autocomplete="off" spellcheck="false" aria-label="手動補充 ICD-10" placeholder="每行一碼，可附英文診斷"></textarea></details>':'<div class="preview" id="part'+i+'" data-empty="'+(i===0?'尚未記錄機轉或症狀':i===4?'尚未記錄機轉、傷勢或頭部症狀':'尚未記錄傷勢')+'"></div>')+'</div>').join('');
-$('part4').insertAdjacentHTML('afterend','<p class="micro">請單獨複製檢傷內容。複製整份病歷時不含此段。</p>');
+const outputBlocks=[...$('outputs').querySelectorAll('.out')];
 // Offline English history. Only translate known labels. Preserve custom English wording.
 const anatomy={
  '頭頂':'vertex of the scalp','側頭頂':'superior scalp','頭部':'head','頭皮':'scalp',
@@ -941,19 +959,26 @@ function certificateSite(site){
  });
  return parts.every(Boolean)?parts.join('、'):'';
 }
-function certificateText(wounds,headChecked=false){
+function asContusions(wounds){
+ return wounds.map(w=>w.kind===DEFORMITY?{...w,kind:1}:w);
+}
+function certificateText(wounds,headChecked=false,forTriage=false){
  // Only the two Chinese drafts include this inferred entry. Keep the markers and English exam intact.
- const ordered=orderedWounds(headChecked?[...wounds,{site:'頭部',kind:1}]:wounds);
+ const records=forTriage?wounds:asContusions(wounds);
+ const ordered=orderedWounds(headChecked?[...records,{site:'頭部',kind:1}]:records);
  const groups=[];
- for(const [kind,label] of [[3,'開放性傷口'],[2,'撕裂傷'],[0,'擦挫傷'],[1,'挫傷']]){
+ const categories=[[3,'開放性傷口'],[2,'撕裂傷'],[0,'擦挫傷'],[1,'挫傷']];
+ if(forTriage)categories.push([DEFORMITY,'變形']);
+ for(const [kind,label] of categories){
+   const measured=kind===2||kind===3;
    const entries=[];
    for(const {wound} of ordered){
      if(wound.kind!==kind)continue;
      const site=wound.chinese||certificateSite(wound.site);
-     if(kind>=2)entries.push(site+label+(Number(wound.cm)>0?wound.cm+'公分':''));
+     if(measured)entries.push(site+label+(Number(wound.cm)>0?wound.cm+'公分':''));
      else entries.push(...site.split('、'));
    }
-   if(entries.length)groups.push(kind>=2?entries.join('、'):[...new Set(entries)].join('、')+label);
+   if(entries.length)groups.push(measured?entries.join('、'):[...new Set(entries)].join('、')+label);
  }
  return groups.length?groups.join('；')+'。':'';
 }
@@ -1122,7 +1147,16 @@ function timeInEnglish(value){
 function symptomName(value){
  return value==='ILOC'?value:value==='Vomit'?'vomiting':value.toLowerCase();
 }
-const ROM=4;
+const ROM=4,DEFORMITY=5;
+function isLimb(site){
+ const parts=siteInEnglish(site).toLowerCase().replace(/^the /,'').split(/ and (?=right |left )/);
+ return parts.every(part=>romParts(part).length||/^(?:(?:left|right) )?(?:upper arm|arm|forearm|hand|thigh|lower leg|foot)$/.test(part));
+}
+function siteError(k,site,wounds,editing=null){
+ if(k===ROM)return romError(site,wounds,editing);
+ if(k===DEFORMITY&&!isLimb(site))return '肢體變形僅限四肢，請選擇四肢部位。';
+ return '';
+}
 function romParts(site){
  const parts=siteInEnglish(site).toLowerCase().replace(/^the /,'').split(/ and (?=right |left )/);
  const joint=/^(?:(?:left|right) )?(?:shoulder|elbow|wrist|hip|knee|ankle|thumb|fingers?|(?:index|middle|ring|little) finger|toes?|(?:great|big|second|third|fourth|fifth|little) toe)$/;
@@ -1137,13 +1171,13 @@ function romError(site,wounds,editing=null){
 function injuryLines(wounds,exam=false){
  const lines=[];
  const ordered=orderedWounds(wounds);
- for(const [k,label] of [[1,'Contusion'],[0,'A/w'],[2,'L/w'],[3,'Open wound']]){
+ for(const [k,label] of [[1,'Contusion'],[0,'A/w'],[2,'L/w'],[3,'Open wound'],[DEFORMITY,'Deformity']]){
    const sites=new Map();
    for(const {wound,site} of ordered){
      if(wound.kind!==k)continue;
      if(!site)continue;
      const location=/^the /i.test(site)?site:'the '+site;
-     if(exam&&k>=2){
+     if(exam&&(k===2||k===3)){
        const length=Number(wound.cm)>0?' '+wound.cm+'cm':'';
        lines.push(label+length+' over '+location);
      }else{
@@ -1350,7 +1384,8 @@ function diagnose(wounds,symptoms,manual='',headChecked=false){
    item.rank=Math.min(rank,item.rank);
    if(location)item.sites.add(location);
  }
- for(const {wound:w,name} of orderedWounds(wounds)){
+ if(wounds.some(w=>w.kind===DEFORMITY))alerts.add('肢體變形已按挫傷列入候選碼及診斷書，請核對實際診斷。');
+ for(const {wound:w,name} of orderedWounds(asContusions(wounds))){
    if(w.kind===ROM)continue;
    if(!name){alerts.add('「'+w.site+'」請手動核對代碼。');continue}
    if(facialSite.test(name))hasFacialInjury=true;
@@ -1416,14 +1451,17 @@ function renderDx({rows,alerts}){
  $('dxNotes').textContent=alerts.join('\n');
  $('code').setCustomValidity(alerts.find(s=>s.startsWith('補充碼格式'))||'');
 }
-function sections(dx=currentDx()){
- const history=historyText(),codes=dxText(dx.rows);
- const injuryText=certificateText(injuries,regions[0].checked);
+function sections(dx){
+ const injuryText=certificateText(injuries,regions[0].checked,triageMode);
  const symptoms=selectedSymptoms(0);
+ if(triageMode){
+   const time=$('justNow').checked?'剛剛':$('injuryTime').value.trim();
+   const event=chosen?mechanismInChinese(active,details):'';
+   return ['','','','',triageText(event,injuryText,symptoms,time)];
+ }
+ const history=historyText(),codes=dxText((dx||currentDx()).rows);
  const certificate=certificateWithSymptoms(injuryText,symptoms);
- const time=$('justNow').checked?'剛剛':$('injuryTime').value.trim();
- const triage=triageText(chosen?mechanismInChinese(active,details):'',injuryText,symptoms,time);
- return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,triage];
+ return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,''];
 }
 function combinedText(parts){
  // Nursing triage is copied separately from the physician's four sections.
@@ -1442,16 +1480,17 @@ function updateOutput(){
    $('status-'+i).textContent=conflict?'已有傷勢，請核對':region.checked?'受傷，可複選症狀':'未受傷';
  });
  const warnings=[];
- if(conflicts.length)warnings.push(conflicts.join('、')+'已有傷勢，但病史列為未受傷，請核對部位勾選。');
+ if(!triageMode&&conflicts.length)warnings.push(conflicts.join('、')+'已有傷勢，但病史列為未受傷，請核對部位勾選。');
  if($('fields').querySelector('.translation input:invalid'))warnings.push('請補填英文，讓病史包含完整機轉。');
  $('historyNotice').hidden=!warnings.length;
  $('historyNotice').textContent=warnings.join(' ');
- const dx=currentDx();renderDx(dx);
+ const dx=triageMode?{rows:[],alerts:[]}:currentDx();
+ renderDx(dx);
  const parts=sections(dx);
  romNote.hidden=!parts[1].endsWith('ROM all normal');
  for(const i of [0,1,3,4])$('part'+i).textContent=parts[i];
  document.querySelectorAll('[data-copy]').forEach(b=>b.disabled=!parts[Number(b.dataset.copy)]);
- $('copyAll').disabled=!combinedText(parts);
+ $('copyAll').disabled=!(triageMode?parts[4]:combinedText(parts));
 }
 $('code').oninput=updateOutput;
 const historyFields=['allergy','pastHistory'].map(id=>{
@@ -1505,7 +1544,7 @@ async function copyTextValue(text,label){
 }
 $('fallback').onclose=()=>$('copyText').value='';
 $('outputs').onclick=e=>{const b=e.target.closest('[data-copy]');if(b)copySection(Number(b.dataset.copy))};
-$('copyAll').onclick=()=>copySection(-1);
+$('copyAll').onclick=()=>copySection(triageMode?4:-1);
 // Only inactive pages have snapshots. The active page owns its arrays and form values.
 const cases=Array(5).fill(null);
 let currentCase=0,caseRevision=0;
@@ -1514,7 +1553,7 @@ const caseButtons=cases.map((_,i)=>{
  button.type='button';
  button.textContent=i+1;
  button.onclick=()=>{
-   if(i===currentCase)return;
+   if(triageMode||i===currentCase)return;
    cases[currentCase]=readCase();
    currentCase=i;
    loadCase(cases[i]||{});
@@ -1523,6 +1562,12 @@ const caseButtons=cases.map((_,i)=>{
  return button;
 });
 const checkInputs=[...$('checks').querySelectorAll('input')];
+$('triageMode').onclick=()=>{
+ if(triageMode)triageDraft=readCase();
+ else cases[currentCase]=readCase();
+ triageMode=!triageMode;
+ loadCase((triageMode?triageDraft:cases[currentCase])||{});
+};
 function readCase(){
  return {
    active,chosen,kind,details,injuries,undoStack,
@@ -1536,14 +1581,21 @@ function readCase(){
 }
 function loadCase(saved={}){
  caseRevision++;
- cases[currentCase]=null;
+ if(triageMode)triageDraft=null;
+ else cases[currentCase]=null;
+ $('triageMode').setAttribute('aria-pressed',String(triageMode));
+ $('patients').hidden=$('resetAll').hidden=triageMode;
+ $('triageStatus').hidden=!triageMode;
+ $('copyLabel').textContent=triageMode?'複製檢傷內容':'複製病歷';
+ $('outputTitle').textContent=triageMode?'檢傷輸出':'病歷輸出';
+ outputBlocks.forEach((block,i)=>block.hidden=triageMode?i!==4:i===4);
  caseButtons.forEach((button,i)=>{
    const occupied=!!cases[i]?.occupied;
    button.setAttribute('aria-pressed',String(i===currentCase));
    button.classList.toggle('occupied',occupied);
    button.title='患者 '+(i+1)+(occupied?'（已暫存）':'');
  });
- $('caseLabel').textContent='患者 '+(currentCase+1)+' · 草稿';
+ $('caseLabel').textContent=triageMode?'草稿':'患者 '+(currentCase+1)+' · 草稿';
  active=saved.active??0;chosen=!!saved.chosen;details=saved.details||{};
  injuries=saved.injuries||[];undoStack=saved.undoStack||[];editing=null;
  $('justNow').checked=!!saved.justNow;$('injuryTime').value=saved.time||'';syncTime();
@@ -1567,13 +1619,14 @@ function clearAllCases(){
 }
 function confirmClear(all){
  const number=currentCase+1;
- $('confirmTitle').textContent=all?'清空全部 5 個分頁？':'清空患者 '+number+' 的紀錄？';
- $('confirmMessage').textContent=all?'將清除第 1～5 頁的所有紀錄，無法復原。':'只清除第 '+number+' 頁，其他分頁會保留。此操作無法復原。';
+ $('confirmTitle').textContent=triageMode?'清空檢傷紀錄？':all?'清空全部 5 個分頁？':'清空患者 '+number+' 的紀錄？';
+ $('confirmMessage').textContent=triageMode?'只清除這筆檢傷紀錄，一般模式的分頁會保留。此操作無法復原。':
+   all?'將清除一般模式第 1～5 頁，檢傷紀錄會保留。此操作無法復原。':'只清除第 '+number+' 頁，其他分頁會保留。此操作無法復原。';
  $('clear').textContent=all?'確認全部清空':'確認清空';
  $('clear').onclick=()=>{
    $('confirm').close();
    if(all)clearAllCases();else loadCase();
-   toast(all?'已清空全部分頁':'已清空第 '+number+' 頁');
+   toast(triageMode?'已清空檢傷紀錄':all?'已清空全部分頁':'已清空第 '+number+' 頁');
  };
  $('confirm').showModal();
 }
@@ -1583,6 +1636,7 @@ loadCase();
 window.addEventListener('pageshow',e=>{
  if(!e.persisted)return;
  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+ triageMode=false;triageDraft=null;
  clearAllCases();
 });
 </script>
