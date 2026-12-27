@@ -82,11 +82,18 @@ h3,.field>label,.field>.title-row,.field>span{font-weight:600;font-size:.94rem;d
 .region-state{font-size:.83rem;color:var(--soft)}
 .symp.injured .slabel,.symp.injured .region-state{color:var(--teal)}
 .symp.conflict .region-state{color:#995311}
-.symp+.symp,.vaccine{margin-top:12px;border-top:1px solid #e8edf2;padding-top:12px}
-.vaccine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.vaccine .line{gap:16px}
-.vaccine label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.94rem}
-.vaccine input{margin:0;accent-color:var(--teal);width:17px;height:17px}
+.symp+.symp,.question{margin-top:12px;border-top:1px solid #e8edf2;padding-top:12px}
+.question{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.question .line{gap:12px}
+.question label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.94rem}
+.question input{margin:0;accent-color:var(--teal);width:17px;height:17px}
+.question .clean{padding:4px;margin-inline:-6px -4px}
+.question:not(:has(input:checked)) .clean{visibility:hidden}
+#pregnancy,#weeksField{grid-column:1/-1}
+#pregnancy{margin-top:4px}
+#weeksField{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center}
+#weeksError{grid-column:1/-1;color:#ab3440;font-size:.84rem}
+@media(max-width:385px){.question .slabel{font-size:.875rem}.question .line{gap:9px}}
 .history-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px 10px;padding-top:14px;border-top:1px solid #e8edf2}
 .history-fields .none{display:flex;align-items:center;gap:5px;font-size:.94rem}
 .history-fields .none:has(:checked){color:var(--teal)}
@@ -322,11 +329,12 @@ main{grid-template-columns:1fr;max-width:620px}
 <div class="head"><h2><i data-icon="steth"></i>症狀紀錄</h2><span class="micro">先勾選受傷部位</span></div>
 <div id="checks" class="content">
 <div id="regions"></div>
-<div class="vaccine" role="radiogroup" aria-labelledby="tetanus-label">
+<div class="question" role="radiogroup" aria-labelledby="tetanus-label">
   <span class="slabel" id="tetanus-label">五年內接種破傷風疫苗</span>
   <div class="line">
     <label><input type="radio" name="tetanus" value="yes" id="tetanus-yes" autocomplete="off">有</label>
     <label><input type="radio" name="tetanus" value="no" id="tetanus-no" autocomplete="off">無</label>
+    <button type="button" class="clean" aria-label="取消破傷風疫苗選擇" title="取消破傷風疫苗選擇"><i data-icon="x"></i></button>
   </div>
 </div>
 </div>
@@ -337,6 +345,20 @@ main{grid-template-columns:1fr;max-width:620px}
  <label class="slabel" for="pastHistory">慢性病</label>
  <input id="pastHistory" type="text" placeholder="例如 HTN" autocomplete="off" spellcheck="false">
  <label class="none"><input id="pastHistoryNone" type="checkbox" aria-label="無慢性病" autocomplete="off">無</label>
+ <div id="pregnancy" class="question" role="radiogroup" aria-labelledby="pregnancy-label">
+  <span class="slabel" id="pregnancy-label">是否懷孕</span>
+  <div class="line">
+   <label><input type="radio" name="pregnancy" value="yes" id="pregnancy-yes" autocomplete="off" aria-controls="weeksField">是</label>
+   <label><input type="radio" name="pregnancy" value="no" id="pregnancy-no" autocomplete="off">否</label>
+   <button type="button" class="clean" aria-label="取消懷孕選擇" title="取消懷孕選擇"><i data-icon="x"></i></button>
+  </div>
+ </div>
+ <div id="weeksField" hidden>
+  <label class="slabel" for="weeks">懷孕週數</label>
+  <input id="weeks" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 12" pattern="[0-9]*[1-9][0-9]*" aria-describedby="weeksError" disabled>
+  <span>週</span>
+  <span id="weeksError" hidden>請輸入大於 0 的整數，或留空。</span>
+ </div>
 </div>
 </section>
 </div>
@@ -703,6 +725,27 @@ $('checks').onchange=e=>{
  if(e.target.classList.contains('region'))syncRegion(e.target);
  updateOutput();
 };
+function syncPregnancy(){
+ const weeks=$('weeks');
+ $('weeksField').hidden=weeks.disabled=!$('pregnancy-yes').checked;
+ if(weeks.disabled)weeks.value='';
+ $('weeksError').hidden=weeks.validity.valid;
+}
+function readPregnancy(){
+ const status=$('pregnancy-yes').checked?'yes':$('pregnancy-no').checked?'no':'';
+ const weeks=$('weeks');
+ return {status,weeks:status==='yes'&&weeks.validity.valid?weeks.value.replace(/^0+/,''):''};
+}
+$('pregnancy').onchange=$('weeks').oninput=()=>{syncPregnancy();updateOutput()};
+for(const button of document.querySelectorAll('.question button')){
+ button.onclick=()=>{
+   const selected=button.closest('.question').querySelector('input:checked');
+   if(!selected)return;
+   selected.checked=false;
+   selected.focus();
+   selected.dispatchEvent(new Event('change',{bubbles:true}));
+ };
+}
 function chooseType(k){
  clearPreview();
  kind=k;
@@ -1044,7 +1087,7 @@ function certificateWithSymptoms(injuryText,symptoms){
  const symptomText=selected.map(value=>headSymptomNames[value]).join('、');
  return [injuryText.replace(/。$/,''),symptomText].filter(Boolean).join('；')+'。';
 }
-function triageText(mechanism,injuryText,symptoms,time=''){
+function triageText(mechanism,injuryText,symptoms,time='',pregnancy={}){
  let event=mechanism;
  if(time){
    if(/^車禍(?:，|$)/.test(mechanism))event='發生'+mechanism;
@@ -1053,7 +1096,8 @@ function triageText(mechanism,injuryText,symptoms,time=''){
  }
  const injuriesText=[event,injuryText.replace(/。$/,'')].filter(Boolean).join('，');
  const symptomsText=symptoms.map(value=>headSymptomNames[value]).filter(Boolean).join('、');
- return [injuriesText,symptomsText].filter(Boolean).map(sentence=>sentence+'。').join('');
+ const pregnancyText=pregnancy.status==='yes'?'懷孕'+(pregnancy.weeks?pregnancy.weeks+'週':''):'';
+ return [injuriesText,symptomsText,pregnancyText].filter(Boolean).map(sentence=>sentence+'。').join('');
 }
 const places={
  '浴室':'in the bathroom','廁所':'in the restroom','洗手間':'in the restroom','家裡':'at home','家中':'at home','家':'at home',
@@ -1261,8 +1305,14 @@ function formatHistory(mechanism,wounds,findings,tetanus,time='',allergy='',past
    }
  }
  lines.push(...negativeLines);
- lines.push('Tetanus toxoid in recent 5 years:'+(tetanus?' '+tetanus:''),'Allergy:'+(allergy?' '+allergy:''),'Past history:'+(pastHistory?' '+pastHistory:''));
+ if(tetanus)lines.push('Tetanus toxoid in recent 5 years: '+tetanus);
+ lines.push('Allergy:'+(allergy?' '+allergy:''),'Past history:'+(pastHistory?' '+pastHistory:''));
  return lines.join('\n');
+}
+function withPregnancy(history,{status,weeks}){
+ if(!status)return history;
+ const line=status==='no'?'Deny pregnancy':weeks?weeks+(weeks==='1'?' week':' weeks')+' pregnant':'Pregnant';
+ return [history,line].filter(Boolean).join('\n');
 }
 function selectedSymptoms(i){
  return [...$('symptoms-'+i).querySelectorAll('input:enabled:checked')].map(box=>box.value);
@@ -1502,11 +1552,12 @@ function sections(dx){
  if(triageMode){
    const time=$('justNow').checked?'剛剛':$('injuryTime').value.trim();
    const event=chosen?mechanismInChinese(active,details):'';
-   return ['','','','',triageText(event,injuryText,symptoms,time)];
+   return ['','','','',triageText(event,injuryText,symptoms,time,readPregnancy())];
  }
  const history=historyText(),codes=dxText((dx||currentDx()).rows);
  const certificate=certificateWithSymptoms(injuryText,symptoms);
- return [history,history||injuries.length||codes?examText(injuries):'',codes,certificate,''];
+ const exam=history||injuries.length||codes?examText(injuries):'';
+ return [withPregnancy(history,readPregnancy()),exam,codes,certificate,''];
 }
 function combinedText(parts){
  // Nursing triage is copied separately from the physician's four sections.
@@ -1567,8 +1618,8 @@ $('diagnoses').onclick=e=>{
  updateOutput();
 };
 async function copySection(index){
- const checks=['#mechanism :invalid','#injuries :invalid','#code:invalid','#injuries :invalid','#injuryTime:invalid,#height:invalid,#injuries :invalid'];
- const invalid=document.querySelector(checks[index]||'#mechanism :invalid,#injuries :invalid,#code:invalid');
+ const checks=['#mechanism :invalid,#weeks:invalid','#injuries :invalid','#code:invalid','#injuries :invalid','#injuryTime:invalid,#height:invalid,#injuries :invalid,#weeks:invalid'];
+ const invalid=document.querySelector(checks[index]||'#mechanism :invalid,#injuries :invalid,#code:invalid,#weeks:invalid');
  if(invalid){if(invalid.id==='code')$('manualCode').open=true;invalid.reportValidity();return}
  const parts=sections();
  const text=index===-1?combinedText(parts):parts[index];
@@ -1606,7 +1657,7 @@ const caseButtons=cases.map((_,i)=>{
  $('caseTabs').append(button);
  return button;
 });
-const checkInputs=[...$('checks').querySelectorAll('input')];
+const checkInputs=[...document.querySelectorAll('#checks input,#pregnancy input')];
 $('triageMode').onclick=()=>{
  if(triageMode)triageDraft=readCase();
  else cases[currentCase]=readCase();
@@ -1617,7 +1668,7 @@ function readCase(){
  return {
    active,chosen,kind,details,injuries,undoStack,
    justNow:$('justNow').checked,time:$('injuryTime').value,
-   checks:checkInputs.map(input=>input.checked),
+   checks:checkInputs.map(input=>input.checked),weeks:$('weeks').value,
    history:historyFields.map(field=>field.read()),
    manualOpen:$('manualCode').open,code:$('code').value,excluded:[...excludedCodes],
    detailed:$('standardMaps').hidden,zoom:[...zoomButtons].map(b=>b.getAttribute('aria-pressed')==='true'),
@@ -1645,6 +1696,7 @@ function loadCase(saved={}){
  injuries=saved.injuries||[];undoStack=saved.undoStack||[];editing=null;
  $('justNow').checked=!!saved.justNow;$('injuryTime').value=saved.time||'';syncTime();
  checkInputs.forEach((input,i)=>input.checked=!!saved.checks?.[i]);
+ $('weeks').value=saved.weeks||'';syncPregnancy();
  historyFields.forEach((field,i)=>field.reset(saved.history?.[i]));
  regions.forEach(syncRegion);
  excludedCodes.clear();
